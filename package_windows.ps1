@@ -285,7 +285,7 @@ if (-not $Iscc) {
 if ($Iscc -and (Test-Path "installer_script.iss")) {
     Write-Host "  Inno Setup detected at: $Iscc" -ForegroundColor Green
     Write-Host "  Compiling single-file Setup Installer (.exe)..." -ForegroundColor Cyan
-    & $Iscc "installer_script.iss"
+    & $Iscc "/DMyAppVersion=$Version" "installer_script.iss"
     if ($LASTEXITCODE -eq 0) {
         Write-Host "  Installer generated at: build\windows\installer\" -ForegroundColor Green
     }

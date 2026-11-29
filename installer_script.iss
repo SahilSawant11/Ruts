@@ -2,7 +2,9 @@
 ; Download Inno Setup from https://jrsoftware.org/isdl.php
 
 #define MyAppName "Caskly POS"
-#define MyAppVersion "0.1.0"
+#ifndef MyAppVersion
+  #define MyAppVersion "1.1.0"
+#endif
 #define MyAppPublisher "Caskly"
 #define MyAppExeName "caskly.exe"
 #define MyAppBuildDir "build\windows\x64\runner\Release"
