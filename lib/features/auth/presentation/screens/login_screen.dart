@@ -12,6 +12,7 @@ import '../../../../shared/widgets/buttons/named_buttons.dart';
 import '../../../../shared/widgets/inputs/app_text_field.dart';
 import '../../../../shared/widgets/layout/caskly_logo.dart';
 import '../widgets/martini_glass.dart';
+import '../widgets/owner_reset_dialog.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -47,6 +48,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         content: Text(message),
         backgroundColor: AppColors.danger,
       ),
+    );
+  }
+
+  Future<void> _forgotPassword() async {
+    final username = await showDialog<String>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const OwnerResetDialog(),
+    );
+    if (!mounted || username == null) return;
+    _usernameController.text = username;
+    _passwordController.clear();
+    _passwordFocusNode.requestFocus();
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Password changed. Sign in with your new password.')),
     );
   }
 
@@ -151,6 +167,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               icon: AppIcons.arrowForward,
               expand: true,
               onPressed: loading ? null : _submit,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Center(
+              child: TextButton(
+                onPressed: loading ? null : _forgotPassword,
+                child: const Text('Forgot password?'),
+              ),
             ),
           ],
         ),

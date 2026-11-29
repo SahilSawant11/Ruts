@@ -4,6 +4,11 @@
 //       Creates the signing key pair in ~/.caskly-keys/ (once, ever).
 //       Paste the printed public key into lib/core/licensing/license_keys.dart.
 //
+//   dart run tooling/license_tool.dart reset --request XXXX-XXXX-XXXX-XXXX-NNNN-NNNN
+//       Prints an owner password reset code. The store reads the request
+//       code off the login screen's "Forgot password?" dialog. Confirm the
+//       caller is the real owner before issuing one.
+//
 //   dart run tooling/license_tool.dart issue --machine A1B2-C3D4-E5F6-0718 --to "Store Name" [--expires 2027-11-30]
 //       Prints a license key for that machine. The store sees its Machine ID
 //       on the activation screen.
@@ -17,6 +22,7 @@ import 'dart:math';
 
 import 'package:cryptography/cryptography.dart';
 import 'package:pos_app/core/licensing/license_codec.dart';
+import 'package:pos_app/core/licensing/owner_reset_codec.dart';
 
 Future<void> main(List<String> args) async {
   if (args.isEmpty) return _usage();
@@ -60,6 +66,22 @@ Future<void> main(List<String> args) async {
       stdout.writeln('License ${data.licenseId} for "${data.licensedTo}" on ${data.machineId}'
           '${data.expiresAt == null ? ' (perpetual)' : ' until ${opts['expires']}'}:\n');
       stdout.writeln(key);
+    case 'reset':
+      final opts = _parse(args.skip(1).toList());
+      final request = opts['request'] == null ? null : OwnerResetCodec.parseRequest(opts['request']!);
+      if (request == null) {
+        stderr.writeln('--request must be the 24-digit code shown on the store\'s Forgot password screen.');
+        exit(64);
+      }
+      if (!privFile.existsSync()) {
+        stderr.writeln('No private key. Run keygen first.');
+        exit(1);
+      }
+      final kp = await Ed25519().newKeyPairFromSeed(base64Decode(privFile.readAsStringSync().trim()));
+      final code = await OwnerResetCodec.sign(request, kp);
+      stdout.writeln('Owner reset code for machine ${OwnerResetCodec.machineIdOf(request)} '
+          '(request $request, single use):\n');
+      stdout.writeln(code);
     default:
       _usage();
   }
@@ -75,6 +97,7 @@ Map<String, String> _parse(List<String> a) {
 
 void _usage() {
   stderr.writeln('Usage:\n  license_tool.dart keygen\n'
-      '  license_tool.dart issue --machine XXXX-XXXX-XXXX-XXXX --to "Store Name" [--expires YYYY-MM-DD]');
+      '  license_tool.dart issue --machine XXXX-XXXX-XXXX-XXXX --to "Store Name" [--expires YYYY-MM-DD]\n'
+      '  license_tool.dart reset --request XXXX-XXXX-XXXX-XXXX-NNNN-NNNN');
   exit(64);
 }

@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:drift/drift.dart';
 
+import '../licensing/license_keys.dart';
+import '../licensing/owner_reset_codec.dart';
 import '../local/app_database.dart';
 import '../local/db_paths.dart';
 import '../logging/app_logger.dart';
@@ -172,6 +174,57 @@ class AuthRepository {
     await _writePassword(userId, temporaryPassword, mustChange: true);
   }
 
+  // ── Forgotten owner password (vendor reset code) ───────────────────
+
+  Future<List<AppUser>> activeOwners() async {
+    final rows = await (_db.select(_db.appUsers)
+          ..where((t) => t.role.equals(UserRole.owner.name) & t.isActive.equals(true))
+          ..orderBy([(t) => OrderingTerm.asc(t.username)]))
+        .get();
+    return rows.map(_toUser).toList();
+  }
+
+  /// The request code the owner sends to Caskly support. It stays the same
+  /// until a reset succeeds, so closing the app mid-call doesn't void it.
+  Future<String> ownerResetRequest({required String machineId}) async {
+    final file = await _resetRequestFile();
+    var nonce = await file.exists() ? (await file.readAsString()).trim() : '';
+    if (!RegExp(r'^[0-9A-F]{8}$').hasMatch(nonce)) {
+      nonce = OwnerResetCodec.newNonce();
+      await file.parent.create(recursive: true);
+      await file.writeAsString(nonce);
+    }
+    return OwnerResetCodec.requestCode(machineId, nonce);
+  }
+
+  /// Sets a new password for an owner account using a vendor reset code
+  /// for this machine's pending request. The request is used up on success.
+  Future<void> resetOwnerWithVendorCode({
+    required String machineId,
+    required String ownerId,
+    required String resetCode,
+    required String newPassword,
+    String publicKey = casklyLicensePublicKey,
+  }) async {
+    final request = await ownerResetRequest(machineId: machineId);
+    final ok = await OwnerResetCodec.verify(request: request, code: resetCode, publicKeyB64: publicKey);
+    if (!ok) {
+      AppLogger.warn('Auth', 'Rejected owner reset code for request $request');
+      throw const ApiException('This reset code is not valid for this computer. Check it was copied completely.');
+    }
+    final row = await (_db.select(_db.appUsers)..where((t) => t.id.equals(ownerId))).getSingleOrNull();
+    if (row == null || !row.isActive || row.role != UserRole.owner.name) {
+      throw const ApiException('Choose an owner account to reset.');
+    }
+    _validateNewPassword(newPassword, username: row.username);
+    await _writePassword(ownerId, newPassword, mustChange: false);
+    final file = await _resetRequestFile();
+    if (await file.exists()) await file.delete();
+    _failures = 0;
+    _lockedUntil = null;
+    AppLogger.warn('Auth', 'Owner password reset with vendor code: ${row.username} (request $request)');
+  }
+
   Future<void> deactivateUser(String userId, {required String actingUserId}) async {
     if (userId == actingUserId) throw const ApiException('You cannot remove your own account.');
     final row = await (_db.select(_db.appUsers)..where((t) => t.id.equals(userId))).getSingle();
@@ -209,6 +262,8 @@ class AuthRepository {
         role: UserRole.parse(row.role),
         mustChangePassword: row.mustChangePassword,
       );
+
+  Future<File> _resetRequestFile() async => File(DbPaths.join((await DbPaths.root()).path, 'owner_reset.request'));
 
   Future<File> _sessionFile() async => File(DbPaths.join((await DbPaths.root()).path, 'session.json'));
 }
