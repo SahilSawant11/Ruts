@@ -39,10 +39,19 @@ done
 [[ -n "$run_id" ]] || { echo "No Windows Build run found for $tag. Did you push the tag?" >&2; exit 1; }
 
 echo "▶ Waiting for run $run_id to finish (about 8 min) …"
-gh run watch "$run_id" --exit-status --interval 30 >/dev/null || {
-  echo "Windows Build run $run_id failed: gh run view $run_id --log-failed" >&2
+# `gh run watch` also exits non-zero on a network blip, so ask GitHub for the
+# real result (retrying) before calling it a failed build.
+result=""
+for _ in $(seq 1 60); do
+  gh run watch "$run_id" --interval 30 >/dev/null 2>&1 || true
+  result=$(gh run view "$run_id" --json status,conclusion -q '.status+" "+.conclusion' 2>/dev/null || true)
+  [[ "$result" == completed* ]] && break
+  sleep 20
+done
+if [[ "$result" != "completed success" ]]; then
+  echo "Windows Build run $run_id did not succeed (${result:-no answer from GitHub}): gh run view $run_id --log-failed" >&2
   exit 1
-}
+fi
 
 echo "▶ Downloading build files to client_docs/releases/$tag/ …"
 mkdir -p "$out"
