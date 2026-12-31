@@ -133,6 +133,10 @@ class PurchaseFormController extends StateNotifier<PurchaseFormState> {
 final purchaseFormControllerProvider =
     StateNotifierProvider<PurchaseFormController, PurchaseFormState>((ref) => PurchaseFormController());
 
+/// Set when a save was refused because the TP No is empty; the bill strip
+/// then marks that box and puts the cursor in it.
+final purchaseTpMissingProvider = StateProvider<bool>((ref) => false);
+
 /// Starting discount % for a purchase line: the chosen supplier's discount,
 /// or (no supplier chosen yet) the drink's default distributor's, which the
 /// bill pre-fills anyway. 0 when neither is known. The person can still

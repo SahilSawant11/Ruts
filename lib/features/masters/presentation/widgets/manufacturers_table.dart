@@ -14,6 +14,7 @@ import '../../data/masters_providers.dart';
 import 'bulk_select.dart';
 import '../../data/models/manufacturer_dto.dart';
 import '../manufacturer_browser_controller.dart';
+import '../../../../shared/widgets/hover/hover.dart';
 
 class ManufacturersTable extends ConsumerStatefulWidget {
   const ManufacturersTable({super.key, this.isSplitView = false});
@@ -217,7 +218,7 @@ class _ManufacturersTableState extends ConsumerState<ManufacturersTable> with Bu
           SelectBox(value: selectAllState(visibleIds), onChanged: () => toggleSelectAll(visibleIds)),
           Expanded(
             flex: 3,
-            child: InkWell(
+            child: HoverTap(
               onTap: () => setState(() => _sortAscending = !_sortAscending),
               child: Row(
                 children: [
@@ -254,7 +255,7 @@ class _ManufacturersTableState extends ConsumerState<ManufacturersTable> with Bu
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-      child: InkWell(
+      child: HoverTap(
         onTap: () => ref.read(manufacturerBrowserProvider.notifier).selectByName(name, allManufacturers),
         borderRadius: BorderRadius.circular(6),
         child: AnimatedContainer(

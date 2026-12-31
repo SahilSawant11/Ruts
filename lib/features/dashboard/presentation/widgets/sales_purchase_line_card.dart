@@ -59,7 +59,7 @@ class _SalesPurchaseLineCardState extends ConsumerState<SalesPurchaseLineCard> {
           borderRadius: BorderRadius.circular(AppRadius.lg),
           border: Border.all(color: const Color(0xFF2C2933)),
         ),
-        padding: const EdgeInsets.all(AppSpacing.lg),
+        padding: const EdgeInsets.all(AppSpacing.md),
         child: summary.when(
           loading: () => const SizedBox(height: 330, child: Center(child: CircularProgressIndicator(strokeWidth: 2))),
           error: (e, _) => SizedBox(
@@ -86,7 +86,7 @@ class _SalesPurchaseLineCardState extends ConsumerState<SalesPurchaseLineCard> {
                         children: [
                           Text('Sales & Purchase',
                               style: AppTypography.sectionTitle
-                                  .copyWith(color: AppColors.cream, fontWeight: FontWeight.w700, fontSize: 17)),
+                                  .copyWith(color: AppColors.cream, fontWeight: FontWeight.w700)),
                           const SizedBox(height: 2),
                           Text(_range.description, style: AppTypography.caption.copyWith(color: muted)),
                         ],
@@ -105,16 +105,16 @@ class _SalesPurchaseLineCardState extends ConsumerState<SalesPurchaseLineCard> {
                     ),
                   ],
                 ),
-                const SizedBox(height: AppSpacing.md),
+                const SizedBox(height: AppSpacing.xs),
                 Wrap(
-                  spacing: AppSpacing.xl,
-                  runSpacing: AppSpacing.sm,
+                  spacing: AppSpacing.lg,
+                  runSpacing: AppSpacing.xs,
                   children: [
                     _Total(label: 'Sales', value: sales, dot: _gold),
                     _Total(label: 'Purchases', value: purchases, dot: _purchase),
                   ],
                 ),
-                const SizedBox(height: AppSpacing.md),
+                const SizedBox(height: AppSpacing.xs),
                 // Fills the card when the dashboard gives it a height (to line
                 // up with the card beside it); 210px tall otherwise.
                 Flexible(
@@ -232,19 +232,14 @@ class _Total extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Row(mainAxisSize: MainAxisSize.min, children: [
-          Container(width: 8, height: 8, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
-          const SizedBox(width: 6),
-          Text(label, style: AppTypography.caption.copyWith(color: AppColors.cream.withValues(alpha: 0.6))),
-        ]),
-        const SizedBox(height: 4),
-        Figure(Money.inr(value, decimals: 0, symbol: false), prefix: '₹', size: 32, color: AppColors.cream),
-      ],
-    );
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      Container(width: 8, height: 8, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
+      const SizedBox(width: 6),
+      Text(label, style: AppTypography.caption.copyWith(color: AppColors.cream.withValues(alpha: 0.6))),
+      const SizedBox(width: 8),
+      Figure(Money.inr(value, decimals: 0, symbol: false),
+          prefix: '₹', size: 22, weight: FontWeight.w500, color: AppColors.cream),
+    ]);
   }
 }
 

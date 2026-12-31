@@ -54,7 +54,7 @@ const _example = [
 
 void main() {
   test('legacy "Strong Beer" categories become Beer + type', () {
-    expect(normalizeLiquorCategory('Strong Beer'), (category: 'Beer', type: 'Strong'));
+    expect(normalizeLiquorCategory('Strong Beer'), (category: 'Beer', type: 'Fermented'));
     expect(normalizeLiquorCategory('Fermented Beer'), (category: 'Beer', type: 'Fermented'));
     expect(normalizeLiquorCategory('Beer', 'mild'), (category: 'Beer', type: 'Mild'));
     expect(normalizeLiquorCategory('Whisky', 'Strong'), (category: 'Whisky', type: ''));
@@ -115,7 +115,7 @@ void main() {
       expect(all.where((m) => m.scmCode == 'SCM1234').length, 2);
       expect(all.map((m) => m.counterBrandId).toSet(), {'CB-0001'}, reason: 'one counter brand, one ID');
       final m = all.firstWhere((m) => m.id == 'SCM4394');
-      expect((m.category, m.liquorType, m.wholesaleRate, m.discountPercent), ('Beer', 'Strong', 170.0, 5.0));
+      expect((m.category, m.liquorType, m.wholesaleRate, m.discountPercent), ('Beer', 'Fermented', 170.0, 5.0));
 
       await expectLater(
         c.read(mastersRepositoryProvider).createMaterial(_kf('SCM1234', '845445889', 'dup')),
@@ -142,12 +142,12 @@ void main() {
     test('counter brandwise adds the five bottles up to 400 Q', () async {
       await addExample();
       final counter = await c.read(counterBrandwiseReportProvider.future);
-      final strong = counter.categories.firstWhere((x) => x.name == 'STRONG BEER').items;
+      final strong = counter.categories.firstWhere((x) => x.name == 'FERMENTED BEER').items;
       expect(strong.single.manufacturerName, 'Kingfisher Strong');
       expect(strong.single.closingBalance.beer650, 400);
 
       final brandwise = await c.read(brandwiseReportProvider.future);
-      final rows = brandwise.categories.firstWhere((x) => x.name == 'STRONG BEER').items;
+      final rows = brandwise.categories.firstWhere((x) => x.name == 'FERMENTED BEER').items;
       expect({for (final r in rows) r.brandName: r.closingBalance.beer650},
           {'Kingfisher Strong': 350, 'Kingfisher Super Strong': 50});
     });
@@ -230,7 +230,7 @@ void main() {
       final all = await c.read(mastersRepositoryProvider).getMaterials();
       final kf = all.where((m) => m.scmCode.startsWith('SCM1') || m.id == 'SCM4394');
       expect(kf.map((m) => m.counterBrandId).toSet(), {'CB-0001'});
-      expect(all.firstWhere((m) => m.id == 'SCM4394').liquorType, 'Strong');
+      expect(all.firstWhere((m) => m.id == 'SCM4394').liquorType, 'Fermented');
 
       final variants = all.where((m) => m.id.startsWith('SCMBR0009846') || m.id.startsWith('SCMKB0027896'));
       expect(variants.map((m) => m.counterBrandName).toSet(), {'Kingfisher Strong Premium Beer'});

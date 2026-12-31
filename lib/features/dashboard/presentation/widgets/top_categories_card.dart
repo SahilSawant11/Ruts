@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -14,8 +16,6 @@ import '../../data/dashboard_providers.dart';
 class TopCategoriesCard extends ConsumerWidget {
   const TopCategoriesCard({super.key});
 
-  static const double _chartHeight = 236;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final snapshot = ref.watch(dashboardSnapshotProvider);
@@ -30,7 +30,6 @@ class TopCategoriesCard extends ConsumerWidget {
     ];
 
     return AppCard(
-      padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -39,14 +38,13 @@ class TopCategoriesCard extends ConsumerWidget {
               Expanded(
                 child: Text('Top Categories',
                     style: AppTypography.sectionTitle
-                        .copyWith(fontWeight: FontWeight.w700, fontSize: 17, color: AppColors.textPrimaryFor(context))),
+                        .copyWith(fontWeight: FontWeight.w700, color: AppColors.textPrimaryFor(context))),
               ),
               Text(period.label, style: AppTypography.caption.copyWith(color: AppColors.textMutedFor(context))),
             ],
           ),
-          const SizedBox(height: AppSpacing.md),
-          SizedBox(
-            height: _chartHeight,
+          const SizedBox(height: AppSpacing.xs),
+          Expanded(
             child: snapshot.when(
               loading: () => const Center(child: CircularProgressIndicator(strokeWidth: 2)),
               error: (e, _) => Center(child: Text('Could not load: $e')),
@@ -62,11 +60,15 @@ class TopCategoriesCard extends ConsumerWidget {
                 final maxAmount = cats.map((c) => c.amount).reduce((a, b) => a > b ? a : b);
                 return Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     for (var i = 0; i < cats.length; i++) ...[
                       if (i > 0) const SizedBox(width: 10),
-                      Expanded(
-                        child: _BarBlock(
+                      Flexible(
+                        child: ConstrainedBox(
+                          // One or two categories stay bars, not slabs.
+                          constraints: const BoxConstraints(maxWidth: 110),
+                          child: _BarBlock(
                           name: cats[i].category.isEmpty ? 'Uncategorised' : cats[i].category,
                           amount: cats[i].amount,
                           share: cats[i].amount / total,
@@ -74,6 +76,7 @@ class TopCategoriesCard extends ConsumerWidget {
                           fill: fills[i],
                           onFillText: i == 0 ? (dark ? AppColors.ink : AppColors.cream) : AppColors.ink,
                           leader: i == 0,
+                          ),
                         ),
                       ),
                     ],
@@ -112,9 +115,9 @@ class _BarBlock extends StatelessWidget {
     return Tooltip(
       message: '$name · ${Money.inr(amount)} · ${(share * 100).toStringAsFixed(1)}% of sales',
       child: LayoutBuilder(builder: (context, c) {
-        const labelH = 34.0, valueH = 24.0;
+        const labelH = 28.0, valueH = 20.0;
         final barMax = c.maxHeight - labelH - valueH - 8;
-        final barH = (barMax * height).clamp(28.0, barMax);
+        final barH = math.max(math.min(20.0, barMax), barMax * height);
         return Column(
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
@@ -122,7 +125,7 @@ class _BarBlock extends StatelessWidget {
               height: valueH,
               child: FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Figure(Money.compact(amount, symbol: false), prefix: '₹', size: 17,
+                child: Figure(Money.compact(amount, symbol: false), prefix: '₹', size: 15,
                     weight: leader ? FontWeight.w600 : FontWeight.w400),
               ),
             ),
@@ -131,7 +134,7 @@ class _BarBlock extends StatelessWidget {
               width: double.infinity,
               alignment: Alignment.topCenter,
               padding: const EdgeInsets.only(top: 8),
-              decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(16)),
+              decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(AppRadius.sm)),
               child: barH > 40
                   ? Text('${(share * 100).round()}%',
                       style: AppTypography.caption.copyWith(color: onFillText, fontWeight: FontWeight.w700))

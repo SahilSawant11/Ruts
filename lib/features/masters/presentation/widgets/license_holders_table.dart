@@ -2,6 +2,7 @@ import 'master_export_button.dart';
 import 'template_download_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/clock.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -16,6 +17,7 @@ import '../../data/local_masters_repository.dart';
 import 'bulk_select.dart';
 import '../../data/models/license_holder_dto.dart';
 import '../license_holder_browser_controller.dart';
+import '../../../../shared/widgets/hover/hover.dart';
 
 enum _LicenseSortField { permitNo, name, issuedDate }
 
@@ -118,12 +120,20 @@ class _LicenseHoldersTableState extends ConsumerState<LicenseHoldersTable> with 
           Row(
             children: [
               Expanded(
+                flex: 2,
                 child: SectionHeader(
                   title: 'License Holders Directory',
                   subtitle:
                       widget.isSplitView ? 'Permit holders for excise retail sales' : 'Tap a row to view or edit below',
                 ),
               ),
+              Flexible(
+                flex: 3,
+                child: Wrap(
+                  alignment: WrapAlignment.end,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  runSpacing: AppSpacing.xs,
+                  children: [
               holdersAsync.maybeWhen(
                 data: (holders) => Padding(
                   padding: const EdgeInsets.only(right: AppSpacing.xs),
@@ -146,6 +156,9 @@ class _LicenseHoldersTableState extends ConsumerState<LicenseHoldersTable> with 
                 icon: AppIcons.add,
                 dense: true,
                 onPressed: () => ref.read(licenseHolderBrowserProvider.notifier).startNew(),
+              ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -234,7 +247,7 @@ class _LicenseHoldersTableState extends ConsumerState<LicenseHoldersTable> with 
                         final holder = filtered[index];
                         final isSelected = browser.current?.id == holder.id;
 
-                        return InkWell(
+                        return HoverTap(
                           onTap: () {
                             ref.read(licenseHolderBrowserProvider.notifier).selectById(holder.id, holders);
                           },
@@ -296,8 +309,9 @@ class _LicenseHoldersTableState extends ConsumerState<LicenseHoldersTable> with 
                                       borderRadius: BorderRadius.circular(AppRadius.pill),
                                     ),
                                     child: Text(
-                                      holder.validity,
+                                      holder.isExpiredOn(AppClock.now()) ? 'Expired' : holder.validity,
                                       style: AppTypography.captionFor(context).copyWith(
+                                        color: holder.isExpiredOn(AppClock.now()) ? AppColors.danger : null,
                                         fontSize: 11,
                                         fontWeight: FontWeight.w600,
                                       ),
@@ -376,7 +390,7 @@ class _LicenseHoldersTableState extends ConsumerState<LicenseHoldersTable> with 
 
   Widget _sortableColumn(String label, _LicenseSortField field) {
     final active = _sortField == field;
-    return InkWell(
+    return HoverTap(
       onTap: () => _toggleSort(field),
       child: Row(
         mainAxisSize: MainAxisSize.min,

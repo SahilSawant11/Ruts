@@ -6,7 +6,9 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../domain/sale_line_item.dart';
 import '../cart_controller.dart';
+import 'discount_dialog.dart';
 import '../../../../core/format/money.dart';
+import '../../../../shared/widgets/hover/hover.dart';
 
 /// High-density records table: starts immediately under the scan bar.
 /// Styled in the app's pebble aesthetic: soft rounded hovers,
@@ -26,7 +28,7 @@ class ItemDetailsTable extends ConsumerWidget {
     final borderColor = AppColors.borderFor(context);
 
     // Below ~760px (Windows laptops at 125% scaling) drop the Barcode,
-    // Batch and Tax Amt columns so amounts never wrap; the barcode moves
+    // Batch and tax columns (the Bill Summary has the tax) so amounts never wrap; the barcode moves
     // under the item name.
     return LayoutBuilder(builder: (context, constraints) {
       final compact = constraints.maxWidth < 760;
@@ -49,7 +51,8 @@ class ItemDetailsTable extends ConsumerWidget {
                 _colHeader('PACK', flex: 2),
                 _colHeader('QTY', flex: 2, alignment: Alignment.centerRight),
                 _colHeader('RATE', flex: 2, alignment: Alignment.centerRight),
-                _colHeader('TAX %', flex: 2, alignment: Alignment.centerRight),
+                _colHeader('DISC %', flex: 2, alignment: Alignment.centerRight),
+                if (!compact) _colHeader('TAX %', flex: 2, alignment: Alignment.centerRight),
                 if (!compact) _colHeader('TAX AMT', flex: 2, alignment: Alignment.centerRight),
                 _colHeader('TOTAL', flex: 3, alignment: Alignment.centerRight),
                 _colHeader('DEL', width: 36, alignment: Alignment.center),
@@ -359,7 +362,7 @@ class _TableRowState extends ConsumerState<_TableRow> {
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
                         if (_isHovered)
-                          InkWell(
+                          HoverTap(
                             borderRadius: BorderRadius.circular(AppRadius.pill),
                             onTap: () {
                               if (item.qty > 1) {
@@ -389,7 +392,7 @@ class _TableRowState extends ConsumerState<_TableRow> {
                           ),
                         ),
                         if (_isHovered)
-                          InkWell(
+                          HoverTap(
                             borderRadius: BorderRadius.circular(AppRadius.pill),
                             onTap: () {
                               ref.read(cartControllerProvider.notifier).updateQty(widget.index, item.qty + 1);
@@ -427,17 +430,51 @@ class _TableRowState extends ConsumerState<_TableRow> {
                   ),
                 ),
 
-                // Tax %
+                // Discount: click to change
                 Expanded(
                   flex: 2,
                   child: Align(
                     alignment: Alignment.centerRight,
-                    child: Text(
-                      '${item.taxPercent.toStringAsFixed(0)}%',
-                      style: AppTypography.mono.copyWith(fontSize: 11, color: AppColors.textMutedFor(context)),
+                    child: HoverTap(
+                      borderRadius: BorderRadius.circular(4),
+                      onTap: () => showDialog<void>(
+                        context: context,
+                        builder: (_) => DiscountDialog(index: widget.index, item: item),
+                      ),
+                      child: Tooltip(
+                        message: 'Change discount',
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              '${discountText(item.discountPercent)}%',
+                              maxLines: 1,
+                              style: AppTypography.mono.copyWith(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.primaryInk,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
+
+                // Tax %
+                if (!widget.compact)
+                  Expanded(
+                    flex: 2,
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        '${item.taxPercent.toStringAsFixed(0)}%',
+                        style: AppTypography.mono.copyWith(fontSize: 11, color: AppColors.textMutedFor(context)),
+                      ),
+                    ),
+                  ),
 
                 // Tax Amt
                 if (!widget.compact)

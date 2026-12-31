@@ -14,6 +14,7 @@ import '../../data/masters_providers.dart';
 import 'bulk_select.dart';
 import '../../data/models/category_dto.dart';
 import '../category_browser_controller.dart';
+import '../../../../shared/widgets/hover/hover.dart';
 
 class CategoriesTable extends ConsumerStatefulWidget {
   const CategoriesTable({super.key, this.isSplitView = false});
@@ -211,7 +212,7 @@ class _CategoriesTableState extends ConsumerState<CategoriesTable> with BulkSele
           SelectBox(value: selectAllState(visibleIds), onChanged: () => toggleSelectAll(visibleIds)),
           Expanded(
             flex: 3,
-            child: InkWell(
+            child: HoverTap(
               onTap: () => setState(() => _sortAscending = !_sortAscending),
               child: Row(
                 children: [
@@ -252,7 +253,7 @@ class _CategoriesTableState extends ConsumerState<CategoriesTable> with BulkSele
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-      child: InkWell(
+      child: HoverTap(
         onTap: () => ref.read(categoryBrowserProvider.notifier).selectByName(category.name, allCategories),
         borderRadius: BorderRadius.circular(6),
         child: AnimatedContainer(

@@ -37,7 +37,7 @@ class MaterialDto {
 
   /// The SCM code (not unique — see `CachedMaterials.scmCode`).
   final String scmCode;
-  /// Beer type: Mild / Strong / Fermented; empty otherwise.
+  /// Beer type: Mild / Fermented; empty otherwise.
   final String liquorType;
   final String counterBrandName;
   final String counterBrandId;

@@ -8,6 +8,7 @@ import '../../domain/purchase_line_item.dart';
 import '../purchase_cart_controller.dart';
 import 'add_material_line_dialog.dart';
 import '../../../../core/format/money.dart';
+import '../../../../shared/widgets/hover/hover.dart';
 
 /// High-density purchase items table: starts immediately under the quick add bar.
 /// Styled in the app's pebble aesthetic: soft rounded hovers,
@@ -144,7 +145,7 @@ class PurchaseItemTable extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.md),
-          InkWell(
+          HoverTap(
             onTap: () => showAddMaterialLineDialog(context),
             borderRadius: BorderRadius.circular(AppRadius.md),
             child: Container(
@@ -200,7 +201,7 @@ class _PurchaseTableRowState extends ConsumerState<_PurchaseTableRow> {
   @override
   Widget build(BuildContext context) {
     final item = widget.item;
-    final rowBg = _isHovered ? AppColors.surfaceFor(context) : Colors.transparent;
+    final rowBg = _isHovered ? AppColors.primarySoftFor(context) : Colors.transparent;
 
     return Tooltip(
       message: 'Double-click to edit in quick add bar',

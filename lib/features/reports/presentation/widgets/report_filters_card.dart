@@ -9,6 +9,7 @@ import '../../../../shared/widgets/inputs/app_dropdown.dart';
 import '../../../../shared/widgets/layout/app_card.dart';
 import '../../../masters/data/masters_providers.dart';
 import '../../data/reports_providers.dart';
+import '../../../../shared/widgets/hover/hover.dart';
 
 /// From/To date range picker + Generate button. Picking dates only
 /// updates local pending state — Generate is what actually commits
@@ -19,10 +20,18 @@ class ReportFiltersCard extends ConsumerStatefulWidget {
     super.key,
     this.tabs,
     this.trailingAction,
+    this.wholeDays = false,
+    this.stats,
   });
 
   final Widget? tabs;
   final Widget? trailingAction;
+
+  /// Only the dates: the shown report covers whole days and all items.
+  final bool wholeDays;
+
+  /// The report's totals, shown inside this card to leave room for the table.
+  final Widget? stats;
 
   @override
   ConsumerState<ReportFiltersCard> createState() => _ReportFiltersCardState();
@@ -120,6 +129,7 @@ class _ReportFiltersCardState extends ConsumerState<ReportFiltersCard> {
     ref.read(reportManufacturerFilterProvider.notifier).state = selectedManufacturer;
     ref.invalidate(salesReportProvider);
     ref.invalidate(licenseHolderReportProvider);
+    ref.invalidate(tableReportProvider);
   }
 
   @override
@@ -261,6 +271,20 @@ class _ReportFiltersCardState extends ConsumerState<ReportFiltersCard> {
                 onPressed: _generate,
               );
 
+              if (widget.wholeDays) {
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(child: fromDateWidget),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(child: toDateWidget),
+                    const SizedBox(width: AppSpacing.md),
+                    generateButton,
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(flex: 3, child: widget.stats ?? const SizedBox.shrink()),
+                  ],
+                );
+              }
               if (isWide) {
                 return Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
@@ -311,6 +335,10 @@ class _ReportFiltersCardState extends ConsumerState<ReportFiltersCard> {
               );
             },
           ),
+          if (!widget.wholeDays && widget.stats != null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            widget.stats!,
+          ],
         ],
       ),
     );
@@ -327,7 +355,7 @@ class _ReportFiltersCardState extends ConsumerState<ReportFiltersCard> {
       children: [
         Text(label, style: AppTypography.label),
         const SizedBox(height: 6),
-        InkWell(
+        HoverTap(
           onTap: onTap,
           borderRadius: BorderRadius.circular(AppRadius.md),
           child: Container(

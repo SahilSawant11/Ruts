@@ -7,6 +7,7 @@ import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../data/dashboard_providers.dart';
+import '../../../../shared/widgets/hover/hover.dart';
 
 /// 'Recent Transaction' Card matching user requirements:
 ///  - Removed TXN ID column
@@ -29,7 +30,7 @@ class RecentTransactionsCard extends ConsumerWidget {
         border: Border.all(color: AppColors.borderFor(context)),
         boxShadow: AppColors.cardShadowFor(context),
       ),
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: const EdgeInsets.all(AppSpacing.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -43,7 +44,6 @@ class RecentTransactionsCard extends ConsumerWidget {
                     'Recent Transactions',
                     style: AppTypography.sectionTitle.copyWith(
                       fontWeight: FontWeight.w700,
-                      fontSize: 17,
                       color: AppColors.textPrimaryFor(context),
                     ),
                   ),
@@ -51,12 +51,12 @@ class RecentTransactionsCard extends ConsumerWidget {
               ),
 
               // Filter Icon Button
-              InkWell(
+              HoverTap(
                 onTap: () => context.go('/reports'),
                 borderRadius: BorderRadius.circular(99),
                 child: Container(
-                  width: 30,
-                  height: 30,
+                  width: 26,
+                  height: 26,
                   decoration: BoxDecoration(
                     color: AppColors.surfaceFor(context),
                     shape: BoxShape.circle,
@@ -65,14 +65,14 @@ class RecentTransactionsCard extends ConsumerWidget {
                   alignment: Alignment.center,
                   child: AppIcon(
                     AppIcons.tune,
-                    size: 15,
+                    size: 13,
                     color: AppColors.textSecondaryFor(context),
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 4),
 
           // Mini Table Header
           Padding(
@@ -136,18 +136,18 @@ class RecentTransactionsCard extends ConsumerWidget {
           // Transaction Rows
           summaryAsync.when(
             loading: () => const SizedBox(
-              height: 160,
+              height: 140,
               child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
             ),
             error: (_, __) => const SizedBox(
-              height: 160,
+              height: 140,
               child: Center(child: Text('—')),
             ),
             data: (summary) {
               final txns = summary.recentTransactions;
               if (txns.isEmpty) {
                 return SizedBox(
-                  height: 160,
+                  height: 140,
                   child: Center(
                     child: Text(
                       'No bills yet — sales appear here as soon as they are saved',
@@ -171,7 +171,7 @@ class RecentTransactionsCard extends ConsumerWidget {
                   final displayName = txn.itemDetail ?? txn.customerName;
 
                   return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [

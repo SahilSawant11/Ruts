@@ -12,6 +12,7 @@ import '../../../core/local/app_database.dart';
 ///    day their bill was made.
 ///  - [bought] / [purchaseReturned]: the same for purchases and goods sent
 ///    back to the distributor.
+///  - [broken]: bottles recorded as broken in the range. Never part of Sale.
 ///
 /// "As sold" is rebuilt from the bill: a partial return shrinks (or
 /// removes) the bill's line, so the line's current quantity plus its
@@ -22,6 +23,7 @@ class StockMovements {
   final salesReturned = <String, int>{};
   final bought = <String, int>{};
   final purchaseReturned = <String, int>{};
+  final broken = <String, int>{};
 
   /// Per material, the purchase rows of the range in time order: (TP, qty).
   /// Goods sent back in the range are negative rows under the TP they came on.
@@ -33,7 +35,10 @@ class StockMovements {
   int netSale(String id) => (sold[id] ?? 0) - (salesReturned[id] ?? 0);
   int netPurchase(String id) => (bought[id] ?? 0) - (purchaseReturned[id] ?? 0);
 
-  Set<String> get materialIds => {...sold.keys, ...salesReturned.keys, ...bought.keys, ...purchaseReturned.keys};
+  int brokenOf(String id) => broken[id] ?? 0;
+
+  Set<String> get materialIds =>
+      {...sold.keys, ...salesReturned.keys, ...bought.keys, ...purchaseReturned.keys, ...broken.keys};
 }
 
 /// Movements in [start, end).
@@ -62,6 +67,10 @@ Future<StockMovements> stockMovements(AppDatabase db, DateTime start, DateTime e
   await sumInto(m.salesReturned, '''
     SELECT material_id AS id, SUM(quantity) AS q FROM sales_return_entries
     WHERE returned_at >= ? AND returned_at < ? GROUP BY material_id''');
+
+  await sumInto(m.broken, '''
+    SELECT material_id AS id, SUM(quantity) AS q FROM breakage_entries
+    WHERE broken_at >= ? AND broken_at < ? GROUP BY material_id''');
 
   // Purchases, on the bill's day, as received, per TP in time order.
   final events = <(DateTime, String?, String, int)>[]; // when, TP, material, qty

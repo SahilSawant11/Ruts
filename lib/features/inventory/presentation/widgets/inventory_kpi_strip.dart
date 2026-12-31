@@ -8,6 +8,7 @@ import '../../../masters/data/masters_providers.dart';
 import '../../data/inventory_providers.dart';
 import '../../../../shared/widgets/data/figure.dart';
 import '../../../../core/format/money.dart';
+import '../../../../shared/widgets/hover/hover.dart';
 
 /// Three-card KPI strip for the Inventory screen.
 ///
@@ -125,11 +126,9 @@ class _KpiCard extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        child: InkWell(
+        child: HoverTap(
           onTap: onTap,
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          splashColor: iconColor.withValues(alpha: 0.08),
-          highlightColor: iconColor.withValues(alpha: 0.04),
           // One line: icon · value · label, with the explanation as a
           // tooltip, so the strip stays short and the table gets the room.
           child: Tooltip(
@@ -231,7 +230,7 @@ class _LowStockCard extends StatelessWidget {
             message: 'Configure low stock thresholds (Category & Packaging/Size)',
             child: Material(
               color: Colors.transparent,
-              child: InkWell(
+              child: HoverTap(
                 onTap: onConfigureThreshold,
                 borderRadius: BorderRadius.circular(99),
                 child: Container(
@@ -466,7 +465,7 @@ Widget _buildGeneralTab(
           spacing: 8,
           children: [5, 10, 15, 20, 30].map((preset) {
             final isSelected = selectedDefault == preset;
-            return InkWell(
+            return HoverTap(
               onTap: () => onSelectPreset(preset),
               borderRadius: BorderRadius.circular(AppRadius.pill),
               child: Container(

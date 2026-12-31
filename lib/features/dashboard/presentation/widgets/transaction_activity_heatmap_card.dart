@@ -9,6 +9,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/layout/app_card.dart';
 import '../../data/dashboard_providers.dart';
 import '../../data/models/dashboard_summary_dto.dart';
+import '../../../../shared/widgets/hover/hover.dart';
 
 enum _HeatmapMode { count, amount }
 
@@ -48,7 +49,6 @@ class _TransactionActivityHeatmapCardState extends ConsumerState<TransactionActi
                       'Transaction Activity',
                       style: AppTypography.sectionTitle.copyWith(
                         fontWeight: FontWeight.w700,
-                        fontSize: 16,
                         color: AppColors.textPrimaryFor(context),
                       ),
                     ),
@@ -174,7 +174,7 @@ class _ToggleButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return HoverTap(
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppRadius.sm),
       child: AnimatedContainer(

@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/theme/app_colors.dart';
+import '../../../../shared/widgets/data/register_table.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/layout/app_card.dart';
-import '../../data/license_holder_report.dart';
 import '../../data/reports_providers.dart';
 
 /// License No | Name | Validity | Bills | Qty (Case) | Qty (Bottles) |
@@ -48,71 +47,33 @@ class LicenseHolderReportTable extends ConsumerWidget {
                   ),
                 );
               }
-              return Column(
-                children: [
-                  _row(context, const ['SR', 'LICENSE NO', 'NAME', 'VALIDITY', 'BILLS', 'QTY (CASE)', 'QTY (BOTTLES)', 'AMOUNT'],
-                      header: true),
-                  Divider(height: 1, color: AppColors.borderFor(context)),
-                  for (var i = 0; i < report.rows.length; i++) _dataRow(context, i + 1, report.rows[i]),
-                  Divider(height: 1, color: AppColors.borderFor(context)),
-                  _row(
-                    context,
+              RegisterCell t(Object v) => (text: '$v', alert: false);
+              return RegisterTable(
+                columns: const [
+                  RegisterColumn('SR', flex: 1),
+                  RegisterColumn('LICENSE NO'),
+                  RegisterColumn('NAME', flex: 4, strong: true),
+                  RegisterColumn('VALIDITY'),
+                  RegisterColumn('BILLS', flex: 1, numeric: true),
+                  RegisterColumn('QTY (CASE)', numeric: true),
+                  RegisterColumn('QTY (BOTTLES)', numeric: true),
+                  RegisterColumn('AMOUNT', numeric: true),
+                ],
+                rows: [
+                  for (final (n, r) in report.rows.indexed)
                     [
-                      '',
-                      '',
-                      'Total',
-                      '',
-                      '${report.totalBills}',
-                      '${report.totalQtyCase}',
-                      '${report.totalQtyBottles}',
-                      '₹${report.totalAmount.toStringAsFixed(2)}',
+                      t(n + 1), t(r.permitNo), t(r.name.isEmpty ? '—' : r.name),
+                      t(r.validity.isEmpty ? '—' : r.validity), t(r.bills), t(r.qtyCase), t(r.qtyBottles),
+                      t('₹${r.amount.toStringAsFixed(2)}'),
                     ],
-                    bold: true,
-                  ),
+                ],
+                totals: [
+                  t(''), t(''), t('Total'), t(''), t(report.totalBills), t(report.totalQtyCase),
+                  t(report.totalQtyBottles), t('₹${report.totalAmount.toStringAsFixed(2)}'),
                 ],
               );
             },
           ),
-        ],
-      ),
-    );
-  }
-
-  static const _flex = [1, 2, 4, 2, 1, 2, 2, 2];
-
-  Widget _dataRow(BuildContext context, int sr, LicenseHolderReportRow r) => _row(context, [
-        '$sr',
-        r.permitNo,
-        r.name.isEmpty ? '—' : r.name,
-        r.validity.isEmpty ? '—' : r.validity,
-        '${r.bills}',
-        '${r.qtyCase}',
-        '${r.qtyBottles}',
-        '₹${r.amount.toStringAsFixed(2)}',
-      ]);
-
-  Widget _row(BuildContext context, List<String> cells, {bool header = false, bool bold = false}) {
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: header || bold ? 10 : 9),
-      child: Row(
-        children: [
-          for (var i = 0; i < cells.length; i++)
-            Expanded(
-              flex: _flex[i],
-              child: Text(
-                cells[i],
-                textAlign: i >= 4 ? TextAlign.end : TextAlign.start,
-                overflow: TextOverflow.ellipsis,
-                style: header
-                    ? AppTypography.label.copyWith(color: AppColors.textMutedFor(context))
-                    : i == 1
-                        ? AppTypography.mono.copyWith(fontSize: 12, color: AppColors.textSecondaryFor(context))
-                        : AppTypography.body.copyWith(
-                            fontWeight: bold || i == 2 ? FontWeight.w700 : FontWeight.w500,
-                            color: i == 0 ? AppColors.textMutedFor(context) : AppColors.textPrimaryFor(context),
-                          ),
-              ),
-            ),
         ],
       ),
     );

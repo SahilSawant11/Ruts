@@ -5,8 +5,6 @@ import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 // import '../../../../shared/widgets/badges/status_chip.dart';
-import '../../../../shared/widgets/buttons/named_buttons.dart';
-import '../../../../shared/widgets/inputs/app_text_field.dart';
 import '../../../masters/data/models/supplier_dto.dart';
 import '../../data/purchase_providers.dart';
 import '../purchase_form_controller.dart';
@@ -25,11 +23,38 @@ class BillDetailsCard extends ConsumerStatefulWidget {
 
 class _BillDetailsCardState extends ConsumerState<BillDetailsCard> {
   final _challanController = TextEditingController();
+  final _tpController = TextEditingController();
+  final _vehicleController = TextEditingController();
+  final _remarkController = TextEditingController();
+  final _tpFocus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _show(ref.read(purchaseFormControllerProvider));
+  }
 
   @override
   void dispose() {
     _challanController.dispose();
+    _tpController.dispose();
+    _vehicleController.dispose();
+    _remarkController.dispose();
+    _tpFocus.dispose();
     super.dispose();
+  }
+
+  /// Makes the boxes show what the bill holds. After a save or a clear the
+  /// bill is empty, and an old number left on screen would look entered.
+  void _show(PurchaseFormState form) {
+    for (final (box, value) in [
+      (_challanController, form.challanNo),
+      (_tpController, form.tpNo),
+      (_vehicleController, form.stNo),
+      (_remarkController, form.noteNo),
+    ]) {
+      if (box.text.trim() != (value ?? '').trim()) box.text = value ?? '';
+    }
   }
 
   String _today() {
@@ -38,79 +63,26 @@ class _BillDetailsCardState extends ConsumerState<BillDetailsCard> {
     return '${now.day.toString().padLeft(2, '0')}-${months[now.month - 1]}-${now.year}';
   }
 
-  void _openShippingDetailsDialog(BuildContext context, PurchaseFormController form, PurchaseFormState formState) {
-    final noteController = TextEditingController(text: formState.noteNo ?? '');
-    final tpController = TextEditingController(text: formState.tpNo ?? '');
-    final stController = TextEditingController(text: formState.stNo ?? '');
-
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.backgroundFor(ctx),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
-        title: Row(
-          children: [
-            const AppIcon(AppIcons.suppliers, color: AppColors.primary, size: 20),
-            const SizedBox(width: 8),
-            Text(
-              'Transport & Shipping Details',
-              style: AppTypography.sectionTitle.copyWith(fontSize: 16),
-            ),
-          ],
-        ),
-        content: SizedBox(
-          width: 360,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AppTextField(
-                label: 'Remark',
-                hint: '',
-                controller: noteController,
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              AppTextField(
-                label: 'TP NO.',
-                hint: 'e.g. TP-2026-0091',
-                controller: tpController,
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              AppTextField(
-                label: 'Vehicle NO.',
-                hint: 'e.g. MH12-PS-0211',
-                controller: stController,
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          SecondaryButton(
-            label: 'Done',
-            onPressed: () {
-              form.setNoteNo(noteController.text.trim());
-              form.setTpNo(tpController.text.trim());
-              form.setStNo(stController.text.trim());
-              Navigator.of(ctx).pop();
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final form = ref.read(purchaseFormControllerProvider.notifier);
     final formState = ref.watch(purchaseFormControllerProvider);
+    final tpMissing = ref.watch(purchaseTpMissingProvider);
+    ref.listen(purchaseFormControllerProvider, (previous, next) {
+      _show(next);
+      // Typing a number, or starting a new bill, takes the red mark away.
+      if (tpMissing && previous?.tpNo != next.tpNo || next.supplierId == null && previous?.supplierId != null) {
+        ref.read(purchaseTpMissingProvider.notifier).state = false;
+      }
+    });
+    ref.listen(purchaseTpMissingProvider, (_, missing) {
+      if (missing) _tpFocus.requestFocus();
+    });
     // final pendingSyncAsync = ref.watch(pendingPurchaseSyncCountProvider);
 
     final isDark = AppColors.isDark(context);
     final stripBg = isDark ? AppColors.surfaceFor(context) : AppColors.surfaceAltFor(context);
     final borderColor = AppColors.borderFor(context);
-
-    final hasShippingInfo = (formState.tpNo != null && formState.tpNo!.isNotEmpty) ||
-        (formState.stNo != null && formState.stNo!.isNotEmpty) ||
-        (formState.noteNo != null && formState.noteNo!.isNotEmpty);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 7),
@@ -118,7 +90,8 @@ class _BillDetailsCardState extends ConsumerState<BillDetailsCard> {
         color: stripBg,
         border: Border(bottom: BorderSide(color: borderColor)),
       ),
-      child: Row(
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Row(
         children: [
           // Bill No
           _MetaField(
@@ -249,53 +222,6 @@ class _BillDetailsCardState extends ConsumerState<BillDetailsCard> {
               ],
             ),
           ),
-          _divider(borderColor),
-
-          // Shipping & Transport button
-          InkWell(
-            onTap: () => _openShippingDetailsDialog(context, form, formState),
-            borderRadius: BorderRadius.circular(AppRadius.sm),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'SHIPPING / TP',
-                    style: AppTypography.label.copyWith(
-                      fontSize: 9.5,
-                      letterSpacing: 0.5,
-                      color: AppColors.textSecondaryFor(context),
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      AppIcon(
-                        AppIcons.suppliers,
-                        size: 14,
-                        color: hasShippingInfo ? AppColors.primary : AppColors.textSecondaryFor(context),
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        hasShippingInfo
-                            ? (formState.tpNo != null && formState.tpNo!.isNotEmpty ? formState.tpNo! : 'Configured')
-                            : 'Add TP/ST',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: hasShippingInfo ? FontWeight.w700 : FontWeight.w500,
-                          color: hasShippingInfo ? AppColors.primary : AppColors.textSecondaryFor(context),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-          _divider(borderColor),
 
           // Trailing: Offline status badge if queued (commented out for offline MVP)
           // pendingSyncAsync.maybeWhen(
@@ -306,6 +232,31 @@ class _BillDetailsCardState extends ConsumerState<BillDetailsCard> {
           // ),
         ],
       ),
+        const SizedBox(height: 7),
+        Row(children: [
+          Expanded(
+            flex: 3,
+            child: _InlineBox(
+                label: 'TP NO *',
+                hint: 'TP-2026-0091',
+                controller: _tpController,
+                onChanged: form.setTpNo,
+                focusNode: _tpFocus,
+                error: tpMissing),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            flex: 3,
+            child: _InlineBox(
+                label: 'VEHICLE NO', hint: 'MH12-PS-0211', controller: _vehicleController, onChanged: form.setStNo),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            flex: 4,
+            child: _InlineBox(label: 'REMARK', hint: 'Optional', controller: _remarkController, onChanged: form.setNoteNo),
+          ),
+        ]),
+      ]),
     );
   }
 
@@ -316,6 +267,64 @@ class _BillDetailsCardState extends ConsumerState<BillDetailsCard> {
       margin: const EdgeInsets.symmetric(horizontal: 6),
       color: color,
     );
+  }
+}
+
+/// A labelled box in the strip, typed into directly.
+class _InlineBox extends StatelessWidget {
+  const _InlineBox({
+    required this.label,
+    required this.hint,
+    required this.controller,
+    required this.onChanged,
+    this.focusNode,
+    this.error = false,
+  });
+  final String label, hint;
+  final FocusNode? focusNode;
+  final bool error;
+  final TextEditingController controller;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    OutlineInputBorder border(Color color) => OutlineInputBorder(
+        borderRadius: BorderRadius.circular(AppRadius.sm), borderSide: BorderSide(color: color));
+    return Row(children: [
+      Text(
+        label,
+        style: AppTypography.label.copyWith(
+          fontSize: 9.5,
+          letterSpacing: 0.5,
+          color: error ? AppColors.danger : AppColors.textSecondaryFor(context),
+        ),
+      ),
+      const SizedBox(width: 6),
+      Expanded(
+        child: TextField(
+          controller: controller,
+          focusNode: focusNode,
+          onChanged: (v) => onChanged(v.trim()),
+          textInputAction: TextInputAction.next,
+          style: AppTypography.mono.copyWith(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: AppColors.textPrimaryFor(context),
+          ),
+          decoration: InputDecoration(
+            hintText: hint,
+            hintStyle: AppTypography.bodyMuted.copyWith(fontSize: 11, color: AppColors.textMutedFor(context)),
+            isDense: true,
+            filled: true,
+            fillColor: AppColors.backgroundFor(context),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+            border: border(AppColors.borderFor(context)),
+            enabledBorder: border(error ? AppColors.danger : AppColors.borderFor(context)),
+            focusedBorder: border(error ? AppColors.danger : AppColors.primary),
+          ),
+        ),
+      ),
+    ]);
   }
 }
 

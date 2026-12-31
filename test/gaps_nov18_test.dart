@@ -74,7 +74,7 @@ void main() {
     await buy(a.id, 5);
     await buy(b.id, 7);
     final r = await c.read(counterBrandwiseReportProvider.future);
-    final strong = r.categories.firstWhere((x) => x.name == 'STRONG BEER').items;
+    final strong = r.categories.firstWhere((x) => x.name == 'FERMENTED BEER').items;
     expect(strong.where((i) => !i.isTpContinuation).length, 1, reason: strong.map((i) => i.manufacturerName).join(' | '));
   });
 
@@ -236,7 +236,7 @@ void main() {
     expect(bigRow.sale.at(8, r.extraSizes), 1);
     expect(bigRow.closingBalance.extra['1000ml'], 5);
     expect(wine.subtotal.closingBalance.extra['1000ml'], 5);
-    final towerRow = r.categories.firstWhere((x) => x.name == 'STRONG BEER').items.firstWhere((i) => i.brandName == 'Beer Tower');
+    final towerRow = r.categories.firstWhere((x) => x.name == 'FERMENTED BEER').items.firstWhere((i) => i.brandName == 'Beer Tower');
     expect(towerRow.purchase.extra['2000ml'], 2);
 
     final counter = await c.read(counterBrandwiseReportProvider.future);

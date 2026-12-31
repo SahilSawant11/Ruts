@@ -23,6 +23,7 @@ import 'stages/stage_c_sales.dart';
 import 'stages/stage_d_returns.dart';
 import 'stages/stage_e_reports.dart';
 import 'stages/stage_fgh.dart';
+import 'stages/stage_k_accounts.dart';
 import 'stages/stage_x_probe.dart';
 import 'stages/stage_y_heavy.dart';
 import 'support/driver.dart';
@@ -98,13 +99,14 @@ Future<void> _run(WidgetTester t, Driver d) async {
   await d.wait(const Duration(seconds: 2));
 
   // --dart-define=E2E_STAGES=ABC runs only those (A and B set up data later stages use).
-  const only = String.fromEnvironment('E2E_STAGES', defaultValue: 'ABCDEFGHZ');
+  const only = String.fromEnvironment('E2E_STAGES', defaultValue: 'ABCDEKFGHZ');
   final stages = {
     'A': stageA,
     'B': stageB,
     'C': stageC,
     'D': stageD,
     'E': stageE,
+    'K': stageK, // brings its own data, so it can run alone
     'F': stageF,
     'G': stageG,
     'H': stageH,

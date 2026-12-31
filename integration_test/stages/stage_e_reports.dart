@@ -56,7 +56,7 @@ Future<void> stageE(Driver d) async {
   await d.step('e1', 'Brandwise: one row per TP', () async {
     await generateBrandwise(d);
     final r = await d.t.runAsync(() => d.c.read(brandwiseReportProvider.future));
-    final strong = r!.categories.firstWhere((c) => c.name == 'STRONG BEER').items;
+    final strong = r!.categories.firstWhere((c) => c.name == 'FERMENTED BEER').items;
     final kf = strong.where((i) => i.brandName == 'KF STRONG 650').toList();
     final tps = kf.map((i) => i.tpNo).toList();
     if (tps.length < 2 || tps[0] != 'TP-1' || tps[1] != 'TP-2') return 'KF STRONG 650 rows have TPs $tps.';

@@ -9,11 +9,10 @@ import '../widgets/top_categories_card.dart';
 import '../widgets/top_selling_products_card.dart';
 import '../widgets/transaction_activity_heatmap_card.dart';
 
-/// Dashboard in the flat card system:
-///  - Gold field: period sales (big figure) + purchases / returns / low stock / products
-///  - Sales & Purchase line chart on ink, full width
-///  - Top categories + top selling products
-///  - Recent transactions
+/// Dashboard in the flat card system, on one grid with one gap:
+///  - Gold band: period sales + purchases / returns / low stock / products
+///  - Sales & Purchase chart beside the top categories
+///  - Recent transactions beside the top selling products
 ///  - Yearly activity heatmap
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
@@ -34,40 +33,37 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Chart height grows with the Text size setting.
-    final rowHeight = 300 + 120 * MediaQuery.textScalerOf(context).scale(1);
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // 1. Wheat field: the period's sales + four fact cards
-          const DashboardHero(),
-          const SizedBox(height: AppSpacing.lg),
-
-          // 2. Sales & Purchase line chart (ink)
-          SizedBox(height: rowHeight, child: const SalesPurchaseLineCard()),
-          const SizedBox(height: AppSpacing.lg),
-
-          // 3. Top categories + top selling products
-          const Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: TopCategoriesCard()),
-              SizedBox(width: AppSpacing.lg),
-              Expanded(child: TopSellingProductsCard()),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.lg),
-
-          // 4. Recent transactions
-          const RecentTransactionsCard(),
-          const SizedBox(height: AppSpacing.lg),
-
-          // 5. Yearly activity heatmap
-          const TransactionActivityHeatmapCard(),
-        ],
-      ),
-    );
+    // Text grows with the Text size setting, so the row heights do too.
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    const gap = SizedBox(width: AppSpacing.sm, height: AppSpacing.sm);
+    return LayoutBuilder(builder: (context, box) {
+      final lists = 110 + 136 * scale;
+      // The chart takes what the other rows leave of the window, so the first
+      // three rows fill one screen; the yearly activity follows below.
+      final chart = (box.maxHeight - 2 * AppSpacing.sm - DashboardHero.heightFor(scale) - lists - 2 * AppSpacing.sm)
+          .clamp(118 + 100 * scale, 360.0);
+      Widget row(double height, Widget wide, Widget narrow) => SizedBox(
+            height: height,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [Expanded(flex: 13, child: wide), gap, Expanded(flex: 8, child: narrow)],
+            ),
+          );
+      return SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const DashboardHero(),
+            gap,
+            row(chart, const SalesPurchaseLineCard(), const TopCategoriesCard()),
+            gap,
+            row(lists, const RecentTransactionsCard(), const TopSellingProductsCard()),
+            gap,
+            const TransactionActivityHeatmapCard(),
+          ],
+        ),
+      );
+    });
   }
 }

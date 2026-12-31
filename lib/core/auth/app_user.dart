@@ -14,7 +14,9 @@ enum UserRole {
 /// What each role may open. Routes not listed here are open to everyone
 /// who is signed in.
 abstract final class Permissions {
-  static const _cashierRoutes = {'/sales', '/sales-return', '/inventory', '/settings'};
+  static const _cashierRoutes = {
+    '/sales', '/sales-return', '/inventory', '/settings', '/accounts', '/stock-places',
+  };
 
   static bool canOpen(UserRole role, String route) {
     switch (role) {

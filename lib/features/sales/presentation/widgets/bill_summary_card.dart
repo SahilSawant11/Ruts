@@ -5,8 +5,10 @@ import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../cart_controller.dart';
+import 'discount_dialog.dart';
 import '../../../../shared/widgets/data/figure.dart';
 import '../../../../core/format/money.dart';
+import '../../../../shared/widgets/hover/hover.dart';
 
 /// Right-column summary panel: displays breakdown rows and a prominent
 /// high-contrast dark Payable Card with the total amount payable,
@@ -78,7 +80,16 @@ class BillSummaryCard extends ConsumerWidget {
               _summaryRow('Total Qty', '$totalQty', context),
               _summaryRow('Taxable Amount', Money.inr(taxableValue), context),
               _summaryRow('Total Tax', Money.inr(totalTax), context),
-              _summaryRow('Discount', Money.inr(totalDiscount), context),
+              Tooltip(
+                message: itemCount == 0 ? '' : 'Change discount',
+                child: HoverTap(
+                  borderRadius: BorderRadius.circular(6),
+                  onTap: itemCount == 0
+                      ? null
+                      : () => showDialog<void>(context: context, builder: (_) => const DiscountDialog()),
+                  child: _summaryRow('Discount', Money.inr(totalDiscount), context, editable: itemCount > 0),
+                ),
+              ),
 
               const SizedBox(height: AppSpacing.sm),
 
@@ -117,7 +128,7 @@ class BillSummaryCard extends ConsumerWidget {
         );
   }
 
-  Widget _summaryRow(String label, String value, BuildContext context) {
+  Widget _summaryRow(String label, String value, BuildContext context, {bool editable = false}) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
@@ -130,6 +141,11 @@ class BillSummaryCard extends ConsumerWidget {
               color: AppColors.textSecondaryFor(context),
             ),
           ),
+          if (editable) ...[
+            const SizedBox(width: 6),
+            const AppIcon(AppIcons.edit, size: 12, color: AppColors.primary),
+          ],
+          const Spacer(),
           Text(
             value,
             style: AppTypography.mono.copyWith(

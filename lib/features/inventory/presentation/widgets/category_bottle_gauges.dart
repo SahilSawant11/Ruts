@@ -12,6 +12,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/three_d/glass_motion.dart';
 import '../../data/category_stock.dart';
 import '../../data/inventory_providers.dart';
+import '../../../../shared/widgets/hover/hover.dart';
 
 /// "Stock by category": one 3D bottle per category, filled to the share of
 /// its products that are healthy. Hover tilts a bottle and the liquid
@@ -101,7 +102,7 @@ class _Gauge extends StatelessWidget {
       message: '${stat.category}: ${stat.healthy} of ${stat.products} products healthy'
           '${stat.low > 0 ? ' · ${stat.low} low' : ''}${stat.out > 0 ? ' · ${stat.out} out' : ''}'
           ' · ${Money.group(stat.bottles, decimals: 0)} bottles\nClick to filter the table',
-      child: InkWell(
+      child: HoverTap(
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
         child: AnimatedContainer(

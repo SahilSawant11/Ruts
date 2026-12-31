@@ -3,6 +3,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../shared/widgets/hover/hover.dart';
 
 enum ReportTab { dayWise, monthly, custom }
 
@@ -38,7 +39,7 @@ class ReportTabs extends StatelessWidget {
       color: isSelected ? AppColors.backgroundFor(context) : Colors.transparent,
       borderRadius: BorderRadius.circular(AppRadius.sm),
       elevation: isSelected ? 1 : 0,
-      child: InkWell(
+      child: HoverTap(
         onTap: () => onChanged(tab),
         borderRadius: BorderRadius.circular(AppRadius.sm),
         child: Padding(

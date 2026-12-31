@@ -108,6 +108,7 @@ Future<CounterBrandwiseReportDto?> _buildLocalCounterBrandwiseReport(AppDatabase
   final stockByMaterialId = await closingStockAsOf(db, endExclusive);
 
   final saleQtyByMaterial = {for (final id in moves.materialIds) id: moves.netSale(id)};
+  final brokenByMaterial = moves.broken;
   final purchaseQtyByMaterial = {for (final id in moves.materialIds) id: moves.netPurchase(id)};
   final tpQtyByMaterial = moves.tpRows;
   final tpOrder = moves.tpOrder;
@@ -122,7 +123,7 @@ Future<CounterBrandwiseReportDto?> _buildLocalCounterBrandwiseReport(AppDatabase
     final closing = stockByMaterialId[mat.id] ?? 0;
     final saleQty = saleQtyByMaterial[mat.id] ?? 0;
     final purchaseQty = purchaseQtyByMaterial[mat.id] ?? 0;
-    final moved = closing != 0 || saleQty != 0 || purchaseQty != 0;
+    final moved = closing != 0 || saleQty != 0 || purchaseQty != 0 || (brokenByMaterial[mat.id] ?? 0) != 0;
     return moved || (showAll && mat.isActive);
   }
 
@@ -154,9 +155,10 @@ Future<CounterBrandwiseReportDto?> _buildLocalCounterBrandwiseReport(AppDatabase
     final closing = stockByMaterialId[mat.id] ?? 0;
     final saleQty = saleQtyByMaterial[mat.id] ?? 0;
     final purchaseQty = purchaseQtyByMaterial[mat.id] ?? 0;
-    final opening = closing + saleQty - purchaseQty;
+    final broken = brokenByMaterial[mat.id] ?? 0;
+    final opening = closing + saleQty + broken - purchaseQty;
 
-    final moved = opening != 0 || saleQty != 0 || purchaseQty != 0 || closing != 0;
+    final moved = opening != 0 || saleQty != 0 || purchaseQty != 0 || broken != 0 || closing != 0;
     // Inactive materials are hidden unless they moved that day, so the
     // register always matches the bills. Show all adds idle active ones.
     if (!moved && (!showAll || !mat.isActive)) continue;
@@ -175,6 +177,7 @@ Future<CounterBrandwiseReportDto?> _buildLocalCounterBrandwiseReport(AppDatabase
     final agg = manufacturers.putIfAbsent(key, () => _ManufacturerAgg(width));
     agg.opening[colIdx] += opening;
     agg.sale[colIdx] += saleQty;
+    agg.broken[colIdx] += broken;
     agg.closing[colIdx] += closing;
     for (final (tp, qty) in tpQtyByMaterial[mat.id] ?? const <(String?, int)>[]) {
       agg.tps.add(tp, colIdx, qty);
@@ -219,6 +222,7 @@ Future<CounterBrandwiseReportDto?> _buildLocalCounterBrandwiseReport(AppDatabase
           openingBalance: first ? _listToSizeQty(agg.opening, extraSizes) : BrandwiseSizeQty.zero,
           purchase: _listToSizeQty(split[k].qty, extraSizes),
           sale: first ? _listToSizeQty(agg.sale, extraSizes) : BrandwiseSizeQty.zero,
+          breakage: first ? _listToSizeQty(agg.broken, extraSizes) : BrandwiseSizeQty.zero,
           closingBalance: first ? _listToSizeQty(agg.closing, extraSizes) : BrandwiseSizeQty.zero,
         ));
       }
@@ -275,11 +279,13 @@ class _ManufacturerAgg {
   _ManufacturerAgg(int width)
       : opening = List<int>.filled(width, 0),
         sale = List<int>.filled(width, 0),
+        broken = List<int>.filled(width, 0),
         closing = List<int>.filled(width, 0),
         tps = TpPurchaseSplit(width);
 
   final List<int> opening;
   final List<int> sale;
+  final List<int> broken;
   final List<int> closing;
   final TpPurchaseSplit tps;
 }

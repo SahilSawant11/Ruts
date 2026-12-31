@@ -93,13 +93,13 @@ Future<void> stageA(Driver d) async {
     return d.shows('RS') ? null : 'Prefix chip did not show RS after saving.';
   });
 
-  await d.step('a2', 'Create SCM1/111 Strong beer', () async {
+  await d.step('a2', 'Create SCM1/111 Fermented beer', () async {
     final snack = await createMaterial(d,
-        scm: 'SCM1', barcode: '111', name: 'KF STRONG 650', category: 'Beer', type: 'Strong', packing: '650 ML',
+        scm: 'SCM1', barcode: '111', name: 'KF STRONG 650', category: 'Beer', type: 'Fermented', packing: '650 ML',
         counterBrand: 'Kingfisher Strong', distributor: 'Magnum Traders');
     final m = await _material(d, 'SCM1');
     if (m == null) return 'Not saved. Screen said: $snack';
-    if (m.liquorType != 'Strong' || !m.counterBrandId.startsWith('RS-')) {
+    if (m.liquorType != 'Fermented' || !m.counterBrandId.startsWith('RS-')) {
       return 'Saved with type "${m.liquorType}", counter brand id "${m.counterBrandId}".';
     }
     return null;
@@ -107,7 +107,7 @@ Future<void> stageA(Driver d) async {
 
   await d.step('a3', 'Same SCM, barcode 222', () async {
     final snack = await createMaterial(d,
-        scm: 'SCM1', barcode: '222', name: 'KF STRONG 650', category: 'Beer', type: 'Strong', packing: '650 ML',
+        scm: 'SCM1', barcode: '222', name: 'KF STRONG 650', category: 'Beer', type: 'Fermented', packing: '650 ML',
         counterBrand: 'Kingfisher Strong');
     return await _material(d, 'SCM1/222') == null ? 'Second barcode not saved. Screen said: $snack' : null;
   });
@@ -115,7 +115,7 @@ Future<void> stageA(Driver d) async {
   await d.step('a4', 'Duplicate SCM1/111 refused', () async {
     final before = (await _materials(d)).length;
     final snack = await createMaterial(d,
-        scm: 'SCM1', barcode: '111', name: 'DUP', category: 'Beer', type: 'Strong', packing: '650 ML');
+        scm: 'SCM1', barcode: '111', name: 'DUP', category: 'Beer', type: 'Fermented', packing: '650 ML');
     final after = (await _materials(d)).length;
     if (after != before) return 'A duplicate was saved.';
     return snack.contains('already exists') ? null : 'No "already exists" message. Screen said: "$snack"';
@@ -148,15 +148,15 @@ Future<void> stageA(Driver d) async {
   });
 
   await d.step('a8', 'Two items on barcode 999', () async {
-    await createMaterial(d, scm: 'SCM2', barcode: '999', name: 'TUBORG STRONG A', category: 'Beer', type: 'Strong', packing: '650 ML');
-    await createMaterial(d, scm: 'SCM3', barcode: '999', name: 'TUBORG STRONG B', category: 'Beer', type: 'Strong', packing: '650 ML');
+    await createMaterial(d, scm: 'SCM2', barcode: '999', name: 'TUBORG STRONG A', category: 'Beer', type: 'Fermented', packing: '650 ML');
+    await createMaterial(d, scm: 'SCM3', barcode: '999', name: 'TUBORG STRONG B', category: 'Beer', type: 'Fermented', packing: '650 ML');
     final both = (await _materials(d)).where((m) => m.barcode == '999').length;
     return both == 2 ? null : 'Expected 2 items on 999, found $both.';
   });
 
   await d.step('a9', 'Counter brand names differing by case share one ID', () async {
     await createMaterial(d,
-        scm: 'SCM4', barcode: '444', name: 'KF STRONG 500 CAN', category: 'Beer', type: 'Strong',
+        scm: 'SCM4', barcode: '444', name: 'KF STRONG 500 CAN', category: 'Beer', type: 'Fermented',
         packing: '500 ML (CAN)', counterBrand: 'kingfisher strong');
     final a = await _material(d, 'SCM1'), b = await _material(d, 'SCM4');
     if (b == null) return 'Second item not saved.';

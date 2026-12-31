@@ -3,6 +3,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../hover/hover.dart';
 
 /// Label-on-top dropdown, styled to match [AppTextField] so form grids
 /// can mix text fields and selects without looking inconsistent.
@@ -36,7 +37,11 @@ class AppDropdown<T> extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 6),
-        Container(
+        HoverTint(
+          enabled: onChanged != null,
+          cursor: SystemMouseCursors.click,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
             color: AppColors.surfaceFor(context),
@@ -70,6 +75,7 @@ class AppDropdown<T> extends StatelessWidget {
                   .toList(),
               onChanged: onChanged,
             ),
+          ),
           ),
         ),
       ],

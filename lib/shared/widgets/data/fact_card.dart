@@ -5,6 +5,7 @@ import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import 'figure.dart';
+import '../hover/hover.dart';
 
 /// One fact on a card: gold icon dot, label, big figure, optional trailing
 /// detail (delta, ●●○, "3 suppliers") and an ↗ button when tappable.
@@ -52,7 +53,7 @@ class FactCard extends StatelessWidget {
     return Material(
       color: surface ?? (dark ? AppColors.ink : Colors.white),
       borderRadius: BorderRadius.circular(AppRadius.lg),
-      child: InkWell(
+      child: HoverTap(
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppRadius.lg),
         child: Padding(

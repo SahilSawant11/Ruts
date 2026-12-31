@@ -6,6 +6,7 @@ import 'stock_movements.dart';
 ///
 ///   closing(day) = stock now + (sold − returned by customers) after the day
 ///                            − (received − sent back) after the day
+///                            + broken after the day
 ///
 /// Every movement counts on the day it happened (returns on the return
 /// day), the same rule the reports use, so a past day's closing never
@@ -16,7 +17,7 @@ Future<Map<String, int>> closingStockAsOf(AppDatabase db, DateTime endExclusive)
   };
   final after = await stockMovements(db, endExclusive, DateTime(9999));
   for (final id in after.materialIds) {
-    stock[id] = (stock[id] ?? 0) + after.netSale(id) - after.netPurchase(id);
+    stock[id] = (stock[id] ?? 0) + after.netSale(id) - after.netPurchase(id) + after.brokenOf(id);
   }
   return stock;
 }

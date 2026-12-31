@@ -18,6 +18,7 @@ import '../../data/models/sales_return_models.dart';
 import '../../data/sales_providers.dart';
 import '../../../../core/format/money.dart';
 import '../../../reports/data/report_refresh.dart';
+import '../../../../shared/widgets/hover/hover.dart';
 
 class SalesReturnScreen extends ConsumerStatefulWidget {
   const SalesReturnScreen({super.key});
@@ -287,7 +288,7 @@ class _SalesReturnScreenState extends ConsumerState<SalesReturnScreen> {
 
   Widget _buildDatePickerButton(BuildContext context) {
     final hasDate = _selectedDate != null;
-    return InkWell(
+    return HoverTap(
       onTap: _pickDate,
       borderRadius: BorderRadius.circular(AppRadius.md),
       child: Container(
@@ -323,7 +324,9 @@ class _SalesReturnScreenState extends ConsumerState<SalesReturnScreen> {
             ),
             if (hasDate) ...[
               const SizedBox(width: 2),
-              GestureDetector(
+              HoverTap(
+                borderRadius: BorderRadius.circular(4),
+                tabStop: false,
                 onTap: () => setState(() => _selectedDate = null),
                 child: const AppIcon(AppIcons.close, size: 14, color: AppColors.primary),
               ),
@@ -453,7 +456,7 @@ class _SalesReturnScreenState extends ConsumerState<SalesReturnScreen> {
                               : AppColors.primary.withValues(alpha: 0.1))
                           : AppColors.surfaceFor(context),
                       borderRadius: BorderRadius.circular(AppRadius.md),
-                      child: InkWell(
+                      child: HoverTap(
                         onTap: () {
                           ref.read(selectedSalesBillProvider.notifier).state = bill;
                         },
@@ -788,7 +791,7 @@ class _SalesReturnScreenState extends ConsumerState<SalesReturnScreen> {
                                             child: Row(
                                               mainAxisSize: MainAxisSize.min,
                                               children: [
-                                                InkWell(
+                                                HoverTap(
                                                   onTap: currentReturnQty > 1
                                                       ? () => setState(() => _returnQuantities[item.lineNumber] = currentReturnQty - 1)
                                                       : null,
@@ -812,7 +815,7 @@ class _SalesReturnScreenState extends ConsumerState<SalesReturnScreen> {
                                                     ),
                                                   ),
                                                 ),
-                                                InkWell(
+                                                HoverTap(
                                                   onTap: currentReturnQty < item.quantity
                                                       ? () => setState(() => _returnQuantities[item.lineNumber] = currentReturnQty + 1)
                                                       : null,

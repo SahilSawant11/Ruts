@@ -8,6 +8,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/buttons/named_buttons.dart';
 import '../../../../shared/widgets/inputs/app_text_field.dart';
 import '../../data/masters_providers.dart';
+import '../../../../shared/widgets/hover/hover.dart';
 
 final shopPrefixProvider = FutureProvider<String>((ref) => ref.watch(appDatabaseProvider).shopPrefix());
 
@@ -21,7 +22,7 @@ class ShopPrefixChip extends ConsumerWidget {
     final prefix = ref.watch(shopPrefixProvider).valueOrNull ?? '…';
     return Tooltip(
       message: 'Shop prefix for counter brand IDs ($prefix-0001)',
-      child: InkWell(
+      child: HoverTap(
         borderRadius: BorderRadius.circular(AppRadius.pill),
         onTap: () => _edit(context, ref, prefix),
         child: Container(

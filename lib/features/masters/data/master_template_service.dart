@@ -21,7 +21,7 @@ class MasterTemplateService {
       'Discount %', 'Opening Balance', 'Balance Type',
     ],
     MasterImportTarget.licenseHolders: [
-      'Permit No', 'Permit Holder Name', 'Issued Date', 'City', 'Validity', 'Address',
+      'Permit No', 'Permit Holder Name', 'Issued Date', 'Expiry Date', 'City', 'Validity', 'Address',
       'Contact Number', 'Remark', 'Category',
     ],
   };
@@ -94,7 +94,7 @@ class MasterTemplateService {
           ['Barcode', 'Optional. Blank = SCM Code. SCM Code + Barcode together must be new.'],
           ['Brand Display Name', 'Required. Name as on the bottle (e.g. KINGFISHER SUPER STRONG).'],
           ['Liquor Category', 'Required. Beer, Wine, Whisky, Rum… — use one of the categories below.'],
-          ['Type', 'Beer only, required for beer: Mild, Strong or Fermented. Decides the brandwise section.'],
+          ['Type', 'Beer only, required for beer: Mild or Fermented. Decides the brandwise section.'],
           ['Packaging', 'Bottle size, e.g. 750 ML, 650 ML, 500 ML (CAN), 330 ML (CAN).'],
           ['Manufacturer', 'The company, e.g. UB Group. Blank = first word of the name.'],
           ['Counter Brand Name', 'Bottles that look the same share one (e.g. KINGFISHER STRONG). '
@@ -109,7 +109,7 @@ class MasterTemplateService {
           ['', ''],
           ['Categories', categories.isEmpty ? 'Beer, Wine, Whisky, Rum, Vodka, Brandy, Gin' : categories.join(', ')],
           if (packings.isNotEmpty) ['Packings', packings.join(', ')],
-          ['Example', 'SCM1234 | 84549000 | KINGFISHER STRONG | Beer | Strong | 650 ML | UB Group | '
+          ['Example', 'SCM1234 | 84549000 | KINGFISHER STRONG | Beer | Fermented | 650 ML | UB Group | '
               'KINGFISHER STRONG | 190 | 170 | 0 | 0 | Magnum Traders'],
         ]);
       case MasterImportTarget.suppliers:
@@ -127,6 +127,7 @@ class MasterTemplateService {
           ['Permit No', 'Required for License Holders. Leave blank for Frequent Buyers.'],
           ['Permit Holder Name', 'Required.'],
           ['Issued Date', 'Optional, e.g. 14-Nov-2026.'],
+          ['Expiry Date', 'Optional, e.g. 14-Nov-2030. Expired permits are not put on new bills.'],
           ['City', 'Optional.'],
           ['Validity', 'One Time or Lifetime. Blank = Lifetime.'],
           ['Address / Contact Number / Remark', 'Optional.'],

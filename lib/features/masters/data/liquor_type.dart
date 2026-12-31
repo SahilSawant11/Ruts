@@ -1,16 +1,17 @@
 // Liquor category + type rules for the material master.
 //
 // Category is the liquor (Beer, Wine, Whisky…). Type is only used for beer
-// today: Mild / Strong / Fermented — it decides the beer section of the
-// brandwise register.
+// today: Mild / Fermented — it decides the beer section of the brandwise
+// register. ("Strong" was a third type until Dec 2026; it now means
+// Fermented wherever older data or Excel files still say it.)
 
-const beerTypes = ['Mild', 'Strong', 'Fermented'];
+const beerTypes = ['Mild', 'Fermented'];
 
 bool isBeerCategory(String category) => category.toLowerCase().contains('beer');
 
 /// Normalises a category/type pair. Older data and Excel files say
 /// "Strong Beer" in the category; that becomes category `Beer`, type
-/// `Strong`. Non-beer categories never carry a type.
+/// `Fermented`. Non-beer categories never carry a type.
 ({String category, String type}) normalizeLiquorCategory(String category, [String type = '']) {
   final c = category.trim();
   if (!isBeerCategory(c)) return (category: c, type: '');
@@ -36,5 +37,5 @@ String? _beerType(String raw) {
   for (final t in beerTypes) {
     if (lower.contains(t.toLowerCase())) return t;
   }
-  return null;
+  return lower.contains('strong') ? 'Fermented' : null;
 }

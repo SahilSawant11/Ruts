@@ -92,7 +92,7 @@ Future<void> stageF(Driver d) async {
   await d.step('f2', 'Only rates changed', () async {
     final m = (await d.t.runAsync(() => d.c.read(mastersRepositoryProvider).getMaterials()))!
         .firstWhere((m) => m.id == 'SCM1');
-    return m.liquorType == 'Strong' && m.counterBrandName.toLowerCase() == 'kingfisher strong' && m.defaultSupplierId.isNotEmpty
+    return m.liquorType == 'Fermented' && m.counterBrandName.toLowerCase() == 'kingfisher strong' && m.defaultSupplierId.isNotEmpty
         ? null
         : 'Other fields changed: type ${m.liquorType}, counter "${m.counterBrandName}", distributor "${m.defaultSupplierId}".';
   });
@@ -120,7 +120,7 @@ Future<void> stageG(Driver d) async {
     for (final k in [LogicalKeyboardKey.f1, LogicalKeyboardKey.f2, LogicalKeyboardKey.f6, LogicalKeyboardKey.f10]) {
       await d.key(k);
       final at = router.routeInformationProvider.value.uri.path;
-      if (!{'/sales', '/sales-return', '/inventory', '/settings'}.contains(at)) leaks.add('${k.keyLabel}→$at');
+      if (!{'/sales', '/sales-return', '/inventory', '/settings', '/accounts', '/stock-places'}.contains(at)) leaks.add('${k.keyLabel}→$at');
     }
     router.go('/sales');
     await d.idle();
@@ -204,6 +204,8 @@ Future<void> stageH(Driver d) async {
     for (final t in ['sales_return_entries', 'purchase_return_entries']) {
       await d.db.customStatement('UPDATE $t SET returned_at = returned_at - 86400');
     }
+    // And so did today's breakage.
+    await d.db.customStatement('UPDATE breakage_entries SET broken_at = broken_at - 86400');
   });
   final yesterday = today.subtract(const Duration(days: 1));
 

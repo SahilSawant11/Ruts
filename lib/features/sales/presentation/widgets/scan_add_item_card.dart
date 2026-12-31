@@ -13,6 +13,7 @@ import '../cart_controller.dart';
 import '../sales_checkout_service.dart';
 import '../../../../core/format/money.dart';
 import '../../../../shared/keyboard/screen_key_guard.dart';
+import '../../../../shared/widgets/hover/hover.dart';
 
 /// Inline Barcode Scan Row: directly touches the items table below.
 /// Features the brand's pebble-like styling, purple accent tokens,
@@ -472,7 +473,7 @@ Future<void> _triggerAutoCheckout() async {
                 child: Material(
                   color: AppColors.primary,
                   borderRadius: BorderRadius.circular(AppRadius.md),
-                  child: InkWell(
+                  child: HoverTap(
                     onTap: isScanning ? null : _submit,
                     borderRadius: BorderRadius.circular(AppRadius.md),
                     child: Padding(
@@ -564,7 +565,7 @@ Future<void> _triggerAutoCheckout() async {
 
                       final isOutOfStock = item.stockQty <= 0;
 
-                      return InkWell(
+                      return HoverTap(
                         onTap: () => _onSuggestionSelected(item),
                         child: Opacity(
                           opacity: isOutOfStock ? 0.6 : 1.0,

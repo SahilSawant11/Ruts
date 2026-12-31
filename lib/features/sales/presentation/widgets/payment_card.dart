@@ -13,6 +13,7 @@ import '../sales_providers.dart';
 import '../../../../core/format/money.dart';
 import '../../../../shared/keyboard/screen_key_guard.dart';
 import 'scan_add_item_card.dart';
+import '../../../../shared/widgets/hover/hover.dart';
 
 /// Payment method selector, cash received input, and billing actions
 /// in the app's signature pebble card aesthetic and brand styling.
@@ -279,7 +280,7 @@ class _PaymentCardState extends ConsumerState<PaymentCard> {
     required PaymentMethod method,
     required bool selected,
   }) {
-    return InkWell(
+    return HoverTap(
       onTap: () => ref.read(paymentMethodProvider.notifier).state = method,
       borderRadius: BorderRadius.circular(AppRadius.sm),
       child: AnimatedContainer(

@@ -4,6 +4,7 @@ import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../badges/keyboard_shortcut_badge.dart';
+import '../hover/hover.dart';
 
 enum AppButtonVariant { primary, secondary, success, danger, dangerOutline }
 
@@ -98,8 +99,9 @@ class AppButton extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(AppRadius.sm),
-        child: InkWell(
+        child: HoverTap(
           onTap: onPressed,
+          strong: variant != AppButtonVariant.secondary && variant != AppButtonVariant.dangerOutline,
           mouseCursor: onPressed == null ? SystemMouseCursors.forbidden : SystemMouseCursors.click,
           borderRadius: BorderRadius.circular(AppRadius.sm),
           child: Container(

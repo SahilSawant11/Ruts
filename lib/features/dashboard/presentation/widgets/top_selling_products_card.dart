@@ -28,7 +28,7 @@ class _TopSellingProductsCardState extends ConsumerState<TopSellingProductsCard>
         border: Border.all(color: AppColors.borderFor(context)),
         boxShadow: AppColors.cardShadowFor(context),
       ),
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: const EdgeInsets.all(AppSpacing.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -42,7 +42,6 @@ class _TopSellingProductsCardState extends ConsumerState<TopSellingProductsCard>
                     'Top Selling Products',
                     style: AppTypography.sectionTitle.copyWith(
                       fontWeight: FontWeight.w700,
-                      fontSize: 17,
                       color: AppColors.textPrimaryFor(context),
                     ),
                   ),
@@ -54,23 +53,23 @@ class _TopSellingProductsCardState extends ConsumerState<TopSellingProductsCard>
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.sm),
 
           // Product List
           summaryAsync.when(
             loading: () => const SizedBox(
-              height: 180,
+              height: 150,
               child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
             ),
             error: (_, __) => const SizedBox(
-              height: 180,
+              height: 150,
               child: Center(child: Text('—')),
             ),
             data: (summary) {
               final items = summary.topSellingItems;
               if (items.isEmpty) {
                 return SizedBox(
-                  height: 180,
+                  height: 150,
                   child: Center(
                     child: Text(
                       'No sales in this period',
@@ -85,7 +84,7 @@ class _TopSellingProductsCardState extends ConsumerState<TopSellingProductsCard>
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 itemCount: items.length.clamp(0, 4),
-                separatorBuilder: (_, __) => const SizedBox(height: 14),
+                separatorBuilder: (_, __) => const SizedBox(height: 10),
                 itemBuilder: (context, index) {
                   final item = items[index];
                   final sharePercent = totalUnits > 0 ? ((item.qty / totalUnits) * 100).round() : 0;
@@ -133,8 +132,8 @@ class _ProductRow extends StatelessWidget {
       children: [
         // Rounded Square Thumbnail Container
         Container(
-          width: 44,
-          height: 44,
+          width: 34,
+          height: 34,
           decoration: BoxDecoration(
             color: isDark ? const Color(0xFF232734) : const Color(0xFFF1F1F6),
             borderRadius: BorderRadius.circular(10),
@@ -144,7 +143,7 @@ class _ProductRow extends StatelessWidget {
           child: Text(
             initials.isNotEmpty ? initials : 'PR',
             style: AppTypography.mono.copyWith(
-              fontSize: 13,
+              fontSize: 11,
               fontWeight: FontWeight.w800,
               color: AppColors.primaryInk,
             ),
@@ -168,8 +167,7 @@ class _ProductRow extends StatelessWidget {
                   color: AppColors.textPrimaryFor(context),
                 ),
               ),
-              const SizedBox(height: 2),
-              Text(
+                            Text(
                 '$salesCount sold  ·  ${Money.compact(price)}',
                 style: AppTypography.caption.copyWith(
                   fontSize: 11,

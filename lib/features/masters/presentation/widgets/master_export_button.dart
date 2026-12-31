@@ -57,7 +57,7 @@ class MasterExportButton extends ConsumerWidget {
           headers: t[MasterImportTarget.licenseHolders]!,
           rows: [
             for (final h in list)
-              [h.permitNo, h.name, h.issuedDate, h.city, h.validity, h.address, h.contactNo, h.remark, h.category],
+              [h.permitNo, h.name, h.issuedDate, h.expiryDate, h.city, h.validity, h.address, h.contactNo, h.remark, h.category],
           ],
         );
       case MasterExportKind.categories:

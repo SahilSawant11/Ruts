@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../shared/widgets/hover/hover.dart';
 
 /// F2 Purchase Bill / F3 Sales Bill segmented toggle shown just under
 /// the screen title on both the Purchase and Sales screens. Selection
@@ -62,7 +63,7 @@ class BillingModeToggle extends StatelessWidget {
       color: selected ? AppColors.backgroundFor(context) : Colors.transparent,
       borderRadius: BorderRadius.circular(AppRadius.sm),
       elevation: selected ? 1 : 0,
-      child: InkWell(
+      child: HoverTap(
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppRadius.sm),
         child: Padding(

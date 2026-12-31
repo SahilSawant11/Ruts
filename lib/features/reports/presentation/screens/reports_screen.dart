@@ -1,17 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/theme/app_typography.dart';
 import '../../../../shared/widgets/buttons/named_buttons.dart';
+import '../../../../shared/widgets/inputs/segmented_tabs.dart';
 import '../../../masters/data/masters_providers.dart';
 import '../../data/reports_providers.dart';
+import '../../data/table_reports.dart';
 import '../widgets/daily_sale_report_table.dart';
 import '../widgets/license_holder_report_table.dart';
 import '../widgets/report_filters_card.dart';
-import '../widgets/report_kpi_row.dart';
+import '../widgets/report_stats.dart';
 import '../widgets/report_tabs.dart';
+import '../widgets/table_report_view.dart';
 
 /// Widget tree:
 /// ReportsScreen
@@ -21,7 +22,6 @@ import '../widgets/report_tabs.dart';
 ///   │     Custom leaves whatever range is already selected alone
 ///   ├── ReportFiltersCard — From/To pickers + Generate, can override
 ///   │     whatever the tab set as a starting point
-///   ├── ReportKpiRow — reads salesReportProvider
 ///   └── DailySaleReportTable — reads salesReportProvider
 class ReportsScreen extends ConsumerStatefulWidget {
   const ReportsScreen({super.key});
@@ -30,8 +30,22 @@ class ReportsScreen extends ConsumerStatefulWidget {
   ConsumerState<ReportsScreen> createState() => _ReportsScreenState();
 }
 
-/// Which report the screen shows; both share the tabs and date range.
-enum _ReportView { scmDailySale, licenseHolders }
+/// Which report the screen shows; all share the tabs and date range.
+class _ReportView {
+  const _ReportView(this.label, [this.table]);
+  final String label;
+
+  /// Set for the plain-table reports.
+  final TableReportKind? table;
+
+  static const scmDailySale = _ReportView('SCM Daily Sale');
+  static const licenseHolders = _ReportView('License Holders');
+  static final all = [
+    scmDailySale,
+    licenseHolders,
+    for (final k in TableReportKind.values) _ReportView(k.label, k),
+  ];
+}
 
 class _ReportsScreenState extends ConsumerState<ReportsScreen> {
   ReportTab _tab = ReportTab.dayWise;
@@ -40,7 +54,9 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
   void _refresh() {
     ref.invalidate(salesReportProvider);
     ref.invalidate(licenseHolderReportProvider);
+    ref.invalidate(tableReportProvider);
   }
+
   bool _isExporting = false;
 
   void _onTabChanged(ReportTab tab) {
@@ -71,7 +87,10 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
       // SCM portal upload sheet: every liquor item for each day in the
       // range, sold quantities filled in (blank when nothing sold).
       final range = ref.read(reportDateRangeProvider);
-      final file = _view == _ReportView.licenseHolders
+      final table = _view.table;
+      final file = table != null
+          ? await (await ref.read(tableReportProvider(table).future)).export(table.fileName, range.start, range.end)
+          : _view == _ReportView.licenseHolders
           ? await ref
               .read(licenseHolderReportExporterProvider)
               .export(await ref.read(licenseHolderReportProvider.future))
@@ -97,47 +116,6 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     );
   }
 
-  Widget _viewSwitch(BuildContext context) {
-    Widget segment(_ReportView view, String label) {
-      final selected = _view == view;
-      return Material(
-        color: selected ? AppColors.backgroundFor(context) : Colors.transparent,
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-        elevation: selected ? 1 : 0,
-        child: InkWell(
-          onTap: () => setState(() => _view = view),
-          borderRadius: BorderRadius.circular(AppRadius.sm),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 9),
-            child: Text(
-              label,
-              style: AppTypography.body.copyWith(
-                fontWeight: FontWeight.w600,
-                color: selected ? AppColors.primary : AppColors.textSecondaryFor(context),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceFor(context),
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.borderFor(context)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          segment(_ReportView.scmDailySale, 'SCM Daily Sale'),
-          segment(_ReportView.licenseHolders, 'License Holders'),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
@@ -146,6 +124,8 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ReportFiltersCard(
+            wholeDays: _view.table != null,
+            stats: _view == _ReportView.licenseHolders ? null : ReportStats(kind: _view.table),
             tabs: ReportTabs(selected: _tab, onChanged: _onTabChanged),
             trailingAction: Row(
               mainAxisSize: MainAxisSize.min,
@@ -179,14 +159,19 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
               ],
             ),
           ),
-          const SizedBox(height: AppSpacing.lg),
-          _viewSwitch(context),
           const SizedBox(height: AppSpacing.md),
-          if (_view == _ReportView.scmDailySale) ...[
-            const ReportKpiRow(),
-            const SizedBox(height: AppSpacing.lg),
-            const DailySaleReportTable(),
-          ] else
+          SegmentedTabs<_ReportView>(
+            values: _ReportView.all,
+            label: (v) => v.label,
+            selected: _view,
+            onChanged: (v) => setState(() => _view = v),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          if (_view == _ReportView.scmDailySale)
+            const DailySaleReportTable()
+          else if (_view.table case final kind?)
+            TableReportView(kind: kind)
+          else
             const LicenseHolderReportTable(),
         ],
       ),

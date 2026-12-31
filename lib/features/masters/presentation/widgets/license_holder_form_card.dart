@@ -26,6 +26,7 @@ class _LicenseHolderFormCardState extends ConsumerState<LicenseHolderFormCard> {
   final _permitNo = TextEditingController();
   final _name = TextEditingController();
   final _issuedDate = TextEditingController();
+  final _expiryDate = TextEditingController();
   final _city = TextEditingController();
   final _address = TextEditingController();
   final _contactNo = TextEditingController();
@@ -47,6 +48,7 @@ class _LicenseHolderFormCardState extends ConsumerState<LicenseHolderFormCard> {
     _permitNo.dispose();
     _name.dispose();
     _issuedDate.dispose();
+    _expiryDate.dispose();
     _city.dispose();
     _address.dispose();
     _contactNo.dispose();
@@ -58,6 +60,7 @@ class _LicenseHolderFormCardState extends ConsumerState<LicenseHolderFormCard> {
     _permitNo.text = holder?.permitNo ?? '';
     _name.text = holder?.name ?? '';
     _issuedDate.text = holder?.issuedDate ?? '';
+    _expiryDate.text = holder?.expiryDate ?? '';
     _whereGranted = holder?.whereGranted;
     _city.text = holder?.city ?? '';
     _address.text = holder?.address ?? '';
@@ -87,6 +90,7 @@ class _LicenseHolderFormCardState extends ConsumerState<LicenseHolderFormCard> {
         permitNo: _isBuyer ? '' : _permitNo.text.trim(),
         name: _name.text.trim(),
         issuedDate: _t(_issuedDate),
+        expiryDate: _t(_expiryDate),
         whereGranted: _whereGranted,
         city: _t(_city),
         validity: _validity,
@@ -126,6 +130,28 @@ class _LicenseHolderFormCardState extends ConsumerState<LicenseHolderFormCard> {
       ),
     );
   }
+
+  Widget _dateField(String label, String hint, TextEditingController controller) => AppTextField(
+        label: label,
+        hint: hint,
+        controller: controller,
+        suffix: IconButton(
+          icon: const AppIcon(AppIcons.calendar, size: 18),
+          tooltip: 'Pick a date',
+          onPressed: () async {
+            final first = DateTime(1950), last = DateTime(2100);
+            final typed = parsePermitDate(controller.text);
+            final picked = await showDatePicker(
+              context: context,
+              initialDate:
+                  typed == null || typed.isBefore(first) || typed.isAfter(last) ? DateTime.now() : typed,
+              firstDate: first,
+              lastDate: last,
+            );
+            if (picked != null && mounted) setState(() => controller.text = formatPermitDate(picked));
+          },
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -227,40 +253,14 @@ class _LicenseHolderFormCardState extends ConsumerState<LicenseHolderFormCard> {
 
             Row(
               children: [
-                Expanded(
-                  child: AppTextField(
-                    label: 'Issued Date',
-                    hint: 'e.g. 24-Mar-2017',
-                    controller: _issuedDate,
-                    suffix: IconButton(
-                      icon: const AppIcon(AppIcons.calendar, size: 18),
-                      onPressed: () async {
-                        final now = DateTime.now();
-                        final picked = await showDatePicker(
-                          context: context,
-                          initialDate: now,
-                          firstDate: DateTime(1950),
-                          lastDate: DateTime(2050),
-                        );
-                        if (picked != null) {
-                          const months = [
-                            'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-                            'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
-                          ];
-                          final formatted =
-                              '${picked.day.toString().padLeft(2, '0')}-${months[picked.month - 1]}-${picked.year}';
-                          setState(() => _issuedDate.text = formatted);
-                        }
-                      },
-                    ),
-                  ),
-                ),
+                Expanded(child: _dateField('Issued Date', 'e.g. 24-Mar-2017', _issuedDate)),
                 const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: AppTextField(label: 'City', hint: 'e.g. Pune', controller: _city),
-                ),
+                Expanded(child: _dateField('Expiry Date', 'e.g. 23-Mar-2030', _expiryDate)),
               ],
             ),
+            const SizedBox(height: AppSpacing.sm),
+
+            AppTextField(label: 'City', hint: 'e.g. Pune', controller: _city),
             const SizedBox(height: AppSpacing.sm),
 
             AppTextField(label: 'Address', controller: _address),

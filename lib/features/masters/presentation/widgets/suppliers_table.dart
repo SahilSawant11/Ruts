@@ -18,6 +18,7 @@ import 'bulk_select.dart';
 import '../../data/models/supplier_dto.dart';
 import '../supplier_browser_controller.dart';
 import '../../../../core/format/money.dart';
+import '../../../../shared/widgets/hover/hover.dart';
 
 enum _SupplierSortField { name, balance, vat }
 
@@ -328,7 +329,7 @@ class _SuppliersTableState extends ConsumerState<SuppliersTable> with BulkSelect
     final isCurrent = _sortField == field;
     return Expanded(
       flex: flex,
-      child: InkWell(
+      child: HoverTap(
         onTap: () => _toggleSort(field),
         child: Row(
           mainAxisAlignment: alignEnd ? MainAxisAlignment.end : MainAxisAlignment.start,
@@ -364,7 +365,7 @@ class _SuppliersTableState extends ConsumerState<SuppliersTable> with BulkSelect
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 1.5),
-      child: InkWell(
+      child: HoverTap(
         onTap: () => ref.read(supplierBrowserProvider.notifier).selectById(s.id, allSuppliers),
         borderRadius: BorderRadius.circular(6),
         child: AnimatedContainer(

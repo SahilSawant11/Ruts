@@ -4,20 +4,34 @@ import '../../masters/data/masters_providers.dart';
 import '../data/models/material_dto.dart';
 import '../domain/sale_line_item.dart';
 
+/// A discount given on the whole bill, in % or in ₹ before tax.
+class BillDiscount {
+  const BillDiscount({required this.value, required this.isPercent});
+  final double value;
+  final bool isPercent;
+}
+
 class CartState {
   const CartState({
     this.items = const [],
     this.isScanning = false,
     this.scanError,
+    this.billDiscount,
   });
 
   final List<SaleLineItem> items;
   final bool isScanning;
   final String? scanError;
 
+  /// Set while a whole-bill discount is on. It is shared over the lines (each
+  /// line carries its part), and shared again whenever the lines change.
+  final BillDiscount? billDiscount;
+
   int get totalQty => items.fold(0, (sum, i) => sum + i.qty);
   double get taxableValue => _paise(items.fold(0, (sum, i) => sum + i.taxableAmount));
   double get totalDiscount => _paise(items.fold(0, (sum, i) => sum + i.discountAmount));
+  /// The bill at full price, before discount and tax.
+  double get grossValue => _paise(items.fold(0, (sum, i) => sum + i.grossValue));
   double get totalTax => _paise(items.fold(0, (sum, i) => sum + i.taxAmount));
   double get totalAmount => _paise(items.fold(0, (sum, i) => sum + i.amount));
 
@@ -26,11 +40,13 @@ class CartState {
   bool get isLimitReached => items.length >= CartController.maxBottlesLimit || totalQty >= CartController.maxBottlesLimit;
   int get remainingBottles => (CartController.maxBottlesLimit - totalQty).clamp(0, CartController.maxBottlesLimit);
 
-  CartState copyWith({List<SaleLineItem>? items, bool? isScanning, String? scanError, bool clearError = false}) {
+  CartState copyWith({List<SaleLineItem>? items, bool? isScanning, String? scanError, bool clearError = false,
+      BillDiscount? billDiscount, bool clearBillDiscount = false}) {
     return CartState(
       items: items ?? this.items,
       isScanning: isScanning ?? this.isScanning,
       scanError: clearError ? null : (scanError ?? this.scanError),
+      billDiscount: clearBillDiscount ? null : (billDiscount ?? this.billDiscount),
     );
   }
 }
@@ -143,7 +159,7 @@ class CartController extends StateNotifier<CartState> {
     if (existingIndex != -1) {
       final updated = [...state.items];
       updated[existingIndex] = updated[existingIndex].copyWith(qty: updated[existingIndex].qty + addQty);
-      state = state.copyWith(items: updated);
+      state = state.copyWith(items: _shared(updated));
 
       if (kDebugMode) {
         sw!.stop();
@@ -153,7 +169,7 @@ class CartController extends StateNotifier<CartState> {
     }
 
     final newItem = SaleLineItem.fromMaterial(material, index: state.items.length + 1, qty: addQty);
-    state = state.copyWith(items: [...state.items, newItem]);
+    state = state.copyWith(items: _shared([...state.items, newItem]));
 
     if (kDebugMode) {
       sw!.stop();
@@ -208,14 +224,66 @@ class CartController extends StateNotifier<CartState> {
       discountPercent: discountPercent ?? currentItem.discountPercent,
       batch: batch ?? currentItem.batch,
     );
-    state = state.copyWith(items: updated, clearError: true);
+    // Setting one line's own discount ends the whole-bill discount; the
+    // other lines keep what they already had.
+    state = discountPercent != null
+        ? state.copyWith(items: updated, clearError: true, clearBillDiscount: true)
+        : state.copyWith(items: _shared(updated), clearError: true);
     return true;
   }
 
   void removeAt(int index) {
     final updated = [...state.items]..removeAt(index);
     final reindexed = [for (var i = 0; i < updated.length; i++) updated[i].copyWith(index: i + 1)];
-    state = state.copyWith(items: reindexed);
+    // An emptied bill is a new customer: the discount must not follow.
+    state = state.copyWith(items: _shared(reindexed), clearBillDiscount: reindexed.isEmpty);
+  }
+
+  /// Gives a discount on the whole bill, replacing the items' own ones, or
+  /// with null goes back to each item's usual discount. Returns why it can't
+  /// be given, or null when done.
+  String? setBillDiscount(BillDiscount? discount) {
+    if (discount == null || discount.value == 0) {
+      state = state.copyWith(
+        clearBillDiscount: true,
+        items: [
+          for (final i in state.items)
+            i.copyWith(discountPercent: (_findMaterial(i.materialId) ?? _findMaterial(i.barcode))?.discountPercent ?? 0),
+        ],
+      );
+      return null;
+    }
+    if (!discount.value.isFinite || discount.value < 0) return 'A discount can\'t be negative.';
+    if (discount.isPercent && discount.value > 100) return 'A discount can\'t be more than 100%.';
+    if (!discount.isPercent && discount.value > state.grossValue) {
+      return 'The discount is more than the bill.';
+    }
+    state = state.copyWith(billDiscount: discount);
+    state = state.copyWith(items: _shared(state.items));
+    return null;
+  }
+
+  /// [items] with the whole-bill discount shared over them. A ₹ amount is
+  /// split by line value; the last line takes the odd paise, so the parts
+  /// add up to exactly what was given.
+  List<SaleLineItem> _shared(List<SaleLineItem> items) {
+    final d = state.billDiscount;
+    if (d == null || items.isEmpty) return items;
+    if (d.isPercent) return [for (final i in items) i.copyWith(discountPercent: d.value)];
+    final gross = items.fold<double>(0, (s, i) => s + i.grossValue);
+    if (gross <= 0) return items;
+    final amount = d.value > gross ? gross : d.value;
+    var left = amount;
+    return [
+      for (var k = 0; k < items.length; k++)
+        () {
+          final i = items[k];
+          final raw = k == items.length - 1 ? left : CartState._paise(amount * i.grossValue / gross);
+          final part = raw.clamp(0.0, i.grossValue).toDouble();
+          left = CartState._paise(left - part);
+          return i.copyWith(discountPercent: i.grossValue == 0 ? 0 : part * 100 / i.grossValue);
+        }(),
+    ];
   }
 
   void clear() => state = const CartState();

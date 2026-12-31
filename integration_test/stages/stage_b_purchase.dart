@@ -36,9 +36,10 @@ Future<void> addLine(Driver d, String code, int qty) async {
 }
 
 Future<void> setTp(Driver d, String tp) async {
-  await d.tapText('SHIPPING / TP');
-  await d.type('TP NO.', tp);
-  await d.tapText('Done');
+  await d.t.tap(d.hinted('TP-2026-0091'), warnIfMissed: false);
+  await d.idle(100);
+  await d.t.enterText(d.hinted('TP-2026-0091'), tp);
+  await d.idle(150);
 }
 
 Future<String> saveBill(Driver d) async {
@@ -58,6 +59,11 @@ Future<void> stageB(Driver d) async {
     await addLine(d, '111', 24);
     final supplierShown = d.shows('Magnum Traders');
     await addLine(d, 'SCMW', 6);
+    final refused = await saveBill(d);
+    if ((await purchaseBills(d)).isNotEmpty || !refused.contains('TP No')) {
+      return 'A bill without a TP No was not refused. Screen said: "$refused"';
+    }
+    await d.clearSnacks();
     await setTp(d, 'TP-1');
     final snack = await saveBill(d);
     final bills = await purchaseBills(d);

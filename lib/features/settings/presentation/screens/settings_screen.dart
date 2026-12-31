@@ -4,6 +4,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/local/reset_service.dart';
 import '../../../../core/auth/app_user.dart';
 import '../../../../core/auth/auth_controller.dart';
 import '../../../../core/auth/auth_repository.dart';
@@ -21,12 +22,14 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/font_scale_provider.dart';
 import '../../../../core/theme/theme_mode_provider.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../masters/data/masters_providers.dart' show appDatabaseProvider;
 import '../../../../shared/widgets/badges/status_chip.dart';
 import '../../../../shared/widgets/buttons/named_buttons.dart';
 import '../../../../shared/widgets/inputs/app_dropdown.dart';
 import '../../../../shared/widgets/inputs/app_text_field.dart';
 import '../../../../shared/widgets/layout/app_card.dart';
 import '../../data/settings_providers.dart';
+import '../../../../shared/widgets/hover/hover.dart';
 
 enum _Section {
   account('Account', 'Your sign-in and password.', AppIcons.badge),
@@ -149,7 +152,7 @@ class _NavItem extends StatelessWidget {
       child: Material(
         color: selected ? AppColors.primarySoftFor(context) : Colors.transparent,
         borderRadius: BorderRadius.circular(8),
-        child: InkWell(
+        child: HoverTap(
           onTap: onTap,
           borderRadius: BorderRadius.circular(8),
           child: Padding(
@@ -564,7 +567,161 @@ class _BackupCardState extends ConsumerState<_BackupCard> {
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [actions, const SizedBox(height: AppSpacing.lg), recent],
+      children: [
+        actions,
+        const SizedBox(height: AppSpacing.lg),
+        recent,
+        if (widget.user.role == UserRole.owner) ...[
+          const SizedBox(height: AppSpacing.lg),
+          AppCard(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SectionHeader(icon: AppIcons.refresh, title: 'Start fresh'),
+                const SizedBox(height: AppSpacing.xs),
+                const _Explain(
+                  'Clears demo or trial data so the shop can begin with its own. A backup is taken first, '
+                  'and your password is needed. Users and the licence are kept.',
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: DangerButton(
+                    label: 'Reset Caskly…',
+                    onPressed: _busy
+                        ? null
+                        : () => showDialog<void>(
+                              context: context,
+                              barrierDismissible: false,
+                              builder: (_) => _ResetDialog(user: widget.user),
+                            ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Three things must be right before anything is cleared: what to clear,
+/// the word RESET, and the owner's password.
+class _ResetDialog extends ConsumerStatefulWidget {
+  const _ResetDialog({required this.user});
+  final AppUser user;
+
+  @override
+  ConsumerState<_ResetDialog> createState() => _ResetDialogState();
+}
+
+class _ResetDialogState extends ConsumerState<_ResetDialog> {
+  final _word = TextEditingController();
+  final _password = TextEditingController();
+  ResetScope _scope = ResetScope.entries;
+  String? _error;
+  File? _backup;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _word.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _reset() async {
+    if (_word.text.trim().toUpperCase() != 'RESET') {
+      return setState(() => _error = 'Type RESET to confirm.');
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final backup = await ResetService(ref.read(appDatabaseProvider), ref.read(backupServiceProvider))
+          .reset(_scope, userId: widget.user.id, password: _password.text);
+      if (mounted) setState(() => _backup = backup);
+    } catch (e, st) {
+      if (e is! ApiException) AppLogger.error('Reset', e, st);
+      if (mounted) setState(() => _error = '$e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_backup case final backup?) {
+      // Everything on screen is from before the reset, so Caskly restarts.
+      return AlertDialog(
+        title: const Text('Caskly is reset'),
+        content: Text('Your old data is in the backup ${backup.uri.pathSegments.last}.\n\n'
+            'Caskly will now close. Open it again to start.'),
+        actions: [PrimaryButton(label: 'Close Caskly', onPressed: () => exit(0))],
+      );
+    }
+    Widget choice(ResetScope scope, String title, String detail) {
+      final on = _scope == scope;
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: HoverTap(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          onTap: _busy ? null : () => setState(() => _scope = scope),
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: on ? AppColors.primarySoftFor(context) : null,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              border: Border.all(color: on ? AppColors.primary : AppColors.borderFor(context)),
+            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(title, style: AppTypography.bodyFor(context).copyWith(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 2),
+              Text(detail, style: AppTypography.bodyMutedFor(context)),
+            ]),
+          ),
+        ),
+      );
+    }
+
+    return AlertDialog(
+      title: const Text('Reset Caskly'),
+      content: SizedBox(
+        width: 440,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              choice(ResetScope.entries, 'Clear bills and stock',
+                  'Removes sales, purchases, stock, cash and payments. Keeps products, suppliers and permit holders.'),
+              choice(ResetScope.everything, 'Clear everything',
+                  'Also removes products, suppliers, permit holders and other masters.'),
+              const SizedBox(height: AppSpacing.sm),
+              AppTextField(label: 'Type RESET', controller: _word, enabled: !_busy),
+              const SizedBox(height: AppSpacing.sm),
+              AppTextField(
+                label: 'Your password',
+                controller: _password,
+                obscureText: true,
+                enabled: !_busy,
+                onSubmitted: (_) => _busy ? null : _reset(),
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: AppSpacing.sm),
+                Text(_error!, style: AppTypography.body.copyWith(color: AppColors.danger)),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        SecondaryButton(label: 'Cancel', onPressed: _busy ? null : () => Navigator.of(context).pop()),
+        DangerButton(label: _busy ? 'Resetting…' : 'Back up and reset', onPressed: _busy ? null : _reset),
+      ],
     );
   }
 }
@@ -615,7 +772,7 @@ class _UsersCard extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.xs),
           const _Explain(
-            'Cashiers can open Sales, Sales Return and Inventory. Managers can open everything except '
+            'Cashiers can open Sales, Sales Return, Inventory, Stock Places and Cash & Expenses. Managers can open everything except '
             'user management and restore. Owners can do everything.',
           ),
           const SizedBox(height: AppSpacing.md),
@@ -943,7 +1100,7 @@ class _Choice<T> extends StatelessWidget {
               borderRadius: BorderRadius.circular(8),
               side: BorderSide(color: e.key == value ? AppColors.primary : AppColors.borderFor(context)),
             ),
-            child: InkWell(
+            child: HoverTap(
               onTap: () => onChanged(e.key),
               borderRadius: BorderRadius.circular(8),
               child: Padding(

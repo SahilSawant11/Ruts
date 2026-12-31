@@ -4,7 +4,7 @@
 #   tool/run_all_tests.sh
 #
 # 1. Regular tests (about 15 s)
-# 2. Real-app checklist, 53 steps (about 10–13 min)
+# 2. Real-app checklist, 62 steps (about 10–13 min)
 # 3. Real-app heavy days, stage Y (about 3 min); runs alone because it moves the app's clock
 #
 # The real-app suites open the Caskly window. While they run:
@@ -30,15 +30,34 @@ run() { # name, log file, command...
   echo "$code"
 }
 
+# Brings the test's own Caskly window to the front once it has started. Flutter
+# often can't ("Failed to foreground app"), and a covered window never draws.
+# Only acts on an app that is already running: `open` would otherwise start a
+# normal Caskly on this Mac's real data.
+front() {
+  local app="$PWD/build/macos/Build/Products/Debug/Caskly.app"
+  for _ in $(seq 1 150); do
+    if pgrep -f "$app/Contents/MacOS/Caskly" > /dev/null; then
+      sleep 3
+      pgrep -f "$app/Contents/MacOS/Caskly" > /dev/null && open "$app"
+      return
+    fi
+    sleep 2
+  done
+}
+
 # 1. Regular tests
 code=$(run "Regular tests" "$LOGS/unit.log" flutter test | tail -1)
 line=$(grep -E '^[0-9]+:[0-9]+ \+[0-9]+' "$LOGS/unit.log" | tail -1 | sed -E 's/^[0-9:]+ //')
 [ "$code" = 0 ] && summary+=("✅ Regular tests: ${line}") || { summary+=("❌ Regular tests: ${line} (see $LOGS/unit.log)"); failed=1; }
 
 # 2 and 3. Real-app suites
-for suite in "Real-app checklist|ABCDEFGHZ|e2e_checklist.log" "Real-app heavy days|Y|e2e_heavy.log"; do
+for suite in "Real-app checklist|ABCDEKFGHZ|e2e_checklist.log" "Real-app heavy days|Y|e2e_heavy.log"; do
   IFS='|' read -r name stages log <<< "$suite"
-  code=$(run "$name" "$LOGS/$log" flutter test integration_test/app_flow_test.dart -d macos --dart-define=E2E_STAGES="$stages" | tail -1)
+  front &
+  fronter=$!
+  code=$(run "$name" "$LOGS/$log" caffeinate -di flutter test integration_test/app_flow_test.dart -d macos --dart-define=E2E_STAGES="$stages" | tail -1)
+  kill "$fronter" 2> /dev/null
   result=$(grep -E '^E2E: ' "$LOGS/$log" | tail -1)
   if [ "$code" = 0 ] && echo "$result" | grep -q ', 0 fail'; then
     summary+=("✅ $name: ${result#E2E: }")

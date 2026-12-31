@@ -232,8 +232,8 @@ class OpeningStockService {
       // The beer type decides its register section; never default to Mild.
       final cat = normalizeLiquorCategory(row.category);
       if (cat.category == 'Beer' && cat.type.isEmpty) {
-        problems.add('Row ${row.rowNumber}: "${row.name}" is beer — write its category as Mild Beer, '
-            'Strong Beer or Fermented Beer so it lands in the right register section.');
+        problems.add('Row ${row.rowNumber}: "${row.name}" is beer — write its category as Mild Beer '
+            'or Fermented Beer so it lands in the right register section.');
         continue;
       }
       final prev = newProducts[code];

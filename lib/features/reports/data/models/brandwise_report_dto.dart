@@ -81,6 +81,7 @@ class BrandwiseReportItemDto {
     required this.openingBalance,
     required this.purchase,
     required this.sale,
+    this.breakage = BrandwiseSizeQty.zero,
     required this.closingBalance,
   });
 
@@ -93,6 +94,8 @@ class BrandwiseReportItemDto {
   final BrandwiseSizeQty openingBalance;
   final BrandwiseSizeQty purchase;
   final BrandwiseSizeQty sale;
+  /// Broken bottles: off the stock, but never part of Sale.
+  final BrandwiseSizeQty breakage;
   final BrandwiseSizeQty closingBalance;
 
   factory BrandwiseReportItemDto.fromJson(Map<String, dynamic> json) {
@@ -108,7 +111,7 @@ class BrandwiseReportItemDto {
   }
 }
 
-/// A product category section (Fermented / Strong / Mild Beer / Wine)
+/// A product category section (Fermented / Mild Beer / Wine)
 /// with its list of brand rows and computed subtotals.
 class BrandwiseCategoryDto {
   const BrandwiseCategoryDto({
@@ -144,26 +147,31 @@ class BrandwiseCategorySubtotal {
     required this.openingBalance,
     required this.purchase,
     required this.sale,
+    this.breakage = BrandwiseSizeQty.zero,
     required this.closingBalance,
   });
 
   final BrandwiseSizeQty openingBalance;
   final BrandwiseSizeQty purchase;
   final BrandwiseSizeQty sale;
+  /// Broken bottles: off the stock, but never part of Sale.
+  final BrandwiseSizeQty breakage;
   final BrandwiseSizeQty closingBalance;
 
   factory BrandwiseCategorySubtotal.compute(List<BrandwiseReportItemDto> items) {
     var ob = BrandwiseSizeQty.zero;
     var pu = BrandwiseSizeQty.zero;
     var sa = BrandwiseSizeQty.zero;
+    var br = BrandwiseSizeQty.zero;
     var cb = BrandwiseSizeQty.zero;
     for (final item in items) {
       ob = ob + item.openingBalance;
       pu = pu + item.purchase;
       sa = sa + item.sale;
+      br = br + item.breakage;
       cb = cb + item.closingBalance;
     }
-    return BrandwiseCategorySubtotal(openingBalance: ob, purchase: pu, sale: sa, closingBalance: cb);
+    return BrandwiseCategorySubtotal(openingBalance: ob, purchase: pu, sale: sa, breakage: br, closingBalance: cb);
   }
 
   factory BrandwiseCategorySubtotal.fromJson(Map<String, dynamic> json) {
@@ -192,6 +200,9 @@ class BrandwiseReportDto {
   final DateTime reportDate;
   final String licenseHeader;
   final List<BrandwiseCategoryDto> categories;
+
+  /// Whether the Breakage columns are needed: only on days that have some.
+  bool get hasBreakage => categories.any((c) => c.subtotal.breakage.total != 0);
 
   factory BrandwiseReportDto.fromJson(Map<String, dynamic> json) {
     final cats = (json['categories'] as List<dynamic>? ?? const [])

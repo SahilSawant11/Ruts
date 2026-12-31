@@ -7,6 +7,7 @@ import '../../../core/config/app_config.dart';
 import '../../../core/local/app_database.dart';
 import '../../../core/local/db_paths.dart';
 import '../../../core/network/api_exception.dart';
+import '../../inventory/data/stock_places_repository.dart';
 import '../../masters/data/local_masters_repository.dart';
 import 'models/create_sale_request.dart';
 import 'models/customer_dto.dart';
@@ -219,6 +220,9 @@ class LocalSalesRepository {
             ));
           }
         }
+
+        // (Bottles brought back go to the counter.)
+        if (item.materialId != null) await StockPlacesRepository(_db).settle({item.materialId!}, backToCounter: true);
 
         // On a full return the lines stay exactly as sold (for the record).
         if (isFullReturn) continue;
@@ -574,6 +578,7 @@ class LocalSalesRepository {
               updatedAt: Value(now),
             ),
           );
+          await StockPlacesRepository(_db).settle({stock.materialId});
         }
       }
     });

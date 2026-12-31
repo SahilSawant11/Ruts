@@ -146,6 +146,13 @@ class _ExtraChargesTotalsCardState extends ConsumerState<ExtraChargesTotalsCard>
       _showSnack('Select a distributor before saving.', isError: true);
       return;
     }
+    if ((form.tpNo ?? '').trim().isEmpty) {
+      ref.read(purchaseTpMissingProvider.notifier)
+        ..state = false
+        ..state = true;
+      _showSnack('Enter the TP No before saving.', isError: true);
+      return;
+    }
     final problem = form.problem(cart.itemsAmount);
     if (problem != null) {
       _showSnack(problem, isError: true);

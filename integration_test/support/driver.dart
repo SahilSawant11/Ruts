@@ -218,7 +218,7 @@ class Driver {
 
   /// Types into the focused field (replacing its text), as a cashier does.
   Future<void> typeFocused(String text) async {
-    expect(focused, findsOneWidget, reason: 'no text field has focus');
+    expect(focused, findsOneWidget, reason: 'no text field has focus (window: ${WidgetsBinding.instance.lifecycleState?.name})');
     await t.enterText(focused, text);
     await idle(150);
   }

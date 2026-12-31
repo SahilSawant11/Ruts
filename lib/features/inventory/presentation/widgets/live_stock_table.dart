@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -9,6 +10,11 @@ import '../../../masters/data/masters_providers.dart';
 import '../../data/inventory_providers.dart';
 import '../../data/models/inventory_overview_item.dart';
 import '../../../../core/format/money.dart';
+import '../../../../shared/widgets/data/table_skin.dart';
+import '../../../../shared/widgets/buttons/named_buttons.dart';
+import '../screens/stock_places_screen.dart';
+import 'shop_view.dart';
+import '../../../../shared/widgets/hover/hover.dart';
 
 /// Full-width inventory data table adhering strictly to the Ruts design system.
 ///
@@ -95,12 +101,8 @@ class _LiveStockTableState extends ConsumerState<LiveStockTable> {
           const SizedBox(height: AppSpacing.md),
 
           // ── Sticky Header: Distinct Columns ────────────────────────
-          _headerRow(context),
-          Divider(
-            height: 1,
-            thickness: 1,
-            color: AppColors.borderFor(context),
-          ),
+          TableSkin.header(context, _headerRow(context)),
+          const SizedBox(height: 4),
 
           // ── Scrollable Body with Frozen Header ─────────────────────
           Expanded(
@@ -131,20 +133,19 @@ class _LiveStockTableState extends ConsumerState<LiveStockTable> {
                     return rc != 0 ? rc : a.qtyOnHand.compareTo(b.qtyOnHand);
                   });
 
-                return ListView.separated(
+                return ListView.builder(
                   itemCount: sorted.length,
                   padding: EdgeInsets.zero,
-                  separatorBuilder: (_, __) => Divider(
-                    height: 1,
-                    thickness: 1,
-                    color: AppColors.borderFor(context),
-                  ),
                   itemBuilder: (context, index) {
                     final item = sorted[index];
-                    return _dataRow(
+                    return TableSkin.row(
                       context,
-                      item,
-                      lowStockThreshold: thresholdConfig.getThresholdFor(item.category, item.packing),
+                      index,
+                      _dataRow(
+                        context,
+                        item,
+                        lowStockThreshold: thresholdConfig.getThresholdFor(item.category, item.packing),
+                      ),
                     );
                   },
                 );
@@ -190,8 +191,11 @@ class _LiveStockTableState extends ConsumerState<LiveStockTable> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
+        Expanded(
+          child: Row(children: [
         // 1. Search Bar — Clean 300px fixed width, single border, no inner outline
-        SizedBox(
+        Flexible(
+          child: SizedBox(
           width: 300,
           height: 40,
           child: TextField(
@@ -255,6 +259,7 @@ class _LiveStockTableState extends ConsumerState<LiveStockTable> {
               ref.read(inventorySearchFilterProvider.notifier).state = val;
             },
           ),
+          ),
         ),
         const SizedBox(width: AppSpacing.sm),
 
@@ -317,7 +322,7 @@ class _LiveStockTableState extends ConsumerState<LiveStockTable> {
             child: Material(
               color: isDark ? AppColors.danger.withValues(alpha: 0.15) : AppColors.dangerSoft,
               borderRadius: BorderRadius.circular(AppRadius.sm),
-              child: InkWell(
+              child: HoverTap(
                 onTap: _clearAllFilters,
                 borderRadius: BorderRadius.circular(AppRadius.sm),
                 child: Container(
@@ -340,13 +345,25 @@ class _LiveStockTableState extends ConsumerState<LiveStockTable> {
             ),
           ),
         ],
-        const Spacer(),
+          ]),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        SecondaryButton(
+            label: 'See in shop',
+            icon: AppIcons.crate,
+            dense: true,
+            onPressed: () {
+              // The screen remembers its tab; this button means the shop.
+              ref.read(stockPlacesCheckingProvider.notifier).state = false;
+              context.go('/stock-places');
+            }),
+        const SizedBox(width: AppSpacing.sm),
         Tooltip(
           message: 'Refresh stock data',
           child: Material(
             color: isDark ? Colors.white.withValues(alpha: 0.06) : AppColors.surfaceAltFor(context),
             borderRadius: BorderRadius.circular(AppRadius.sm),
-            child: InkWell(
+            child: HoverTap(
               onTap: () {
                 ref.invalidate(inventoryOverviewProvider);
                 ref.invalidate(filteredInventoryOverviewProvider);
@@ -404,7 +421,7 @@ class _LiveStockTableState extends ConsumerState<LiveStockTable> {
               ),
             ),
           ),
-          InkWell(
+          HoverTap(
             onTap: () {
               ref.read(inventoryLowStockPinProvider.notifier).state = false;
             },
@@ -439,7 +456,7 @@ class _LiveStockTableState extends ConsumerState<LiveStockTable> {
 
   Widget _headerRow(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+      padding: const EdgeInsets.symmetric(vertical: 11),
       child: Row(
         children: [
           _hCell(context, 'PRODUCT / SCM CODE', flex: 4),
@@ -463,14 +480,19 @@ class _LiveStockTableState extends ConsumerState<LiveStockTable> {
     final isLowStock = !isOutOfStock && item.isAtRiskFor(lowStockThreshold);
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 8),
+      padding: const EdgeInsets.symmetric(vertical: 9),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           // 1. Material Name & SCM Code
           Expanded(
             flex: 4,
-            child: Column(
+            child: Row(children: [
+              SizedBox(
+                  height: 40,
+                  child: BottlePicture(name: item.name, category: item.category, packing: item.packing, width: 26)),
+              const SizedBox(width: 8),
+              Expanded(child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -526,7 +548,8 @@ class _LiveStockTableState extends ConsumerState<LiveStockTable> {
                   ],
                 ),
               ],
-            ),
+            )),
+            ]),
           ),
 
           // 2. Brand & Category
@@ -583,10 +606,11 @@ class _LiveStockTableState extends ConsumerState<LiveStockTable> {
             ),
           ),
 
-          // 5. On Hand: ONLY the stock count number
+          // 5. On Hand: the count, and how full that is
           Expanded(
             flex: 1,
-            child: Text(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Text(
               '${item.qtyOnHand}',
               textAlign: TextAlign.end,
               style: AppTypography.mono.copyWith(
@@ -599,6 +623,9 @@ class _LiveStockTableState extends ConsumerState<LiveStockTable> {
                         : AppColors.textPrimaryFor(context),
               ),
             ),
+              const SizedBox(height: 4),
+              SizedBox(width: 58, child: StockBar(onHand: item.qtyOnHand, lowAt: lowStockThreshold)),
+            ]),
           ),
 
           // 6. Status: ONLY the status badge (no count text)
@@ -606,9 +633,12 @@ class _LiveStockTableState extends ConsumerState<LiveStockTable> {
             flex: 2,
             child: Align(
               alignment: Alignment.centerRight,
-              child: _PureStatusBadge(
-                isOutOfStock: isOutOfStock,
-                isLowStock: isLowStock,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: _PureStatusBadge(
+                  isOutOfStock: isOutOfStock,
+                  isLowStock: isLowStock,
+                ),
               ),
             ),
           ),
@@ -731,11 +761,7 @@ class _LiveStockTableState extends ConsumerState<LiveStockTable> {
         text,
         textAlign: alignEnd ? TextAlign.end : TextAlign.start,
         overflow: TextOverflow.ellipsis,
-        style: AppTypography.label.copyWith(
-          color: AppColors.textMutedFor(context),
-          fontSize: 11,
-          letterSpacing: 0.6,
-        ),
+        style: TableSkin.headStyle(context),
       ),
     );
   }

@@ -9,6 +9,7 @@ import 'local_reports_repository.dart';
 import 'models/sales_report_dto.dart';
 import 'scm_upload_exporter.dart';
 import 'reports_api_repository.dart';
+import 'table_reports.dart';
 
 final reportsApiRepositoryProvider = Provider<ReportsApiRepository>((ref) {
   return ReportsApiRepository(ref.watch(httpClientProvider));
@@ -66,4 +67,11 @@ final licenseHolderReportExporterProvider = Provider<LicenseHolderReportExporter
 final licenseHolderReportProvider = FutureProvider<LicenseHolderReport>((ref) {
   final range = ref.watch(reportDateRangeProvider);
   return LicenseHolderReport.build(ref.watch(appDatabaseProvider), range.start, range.end);
+});
+
+/// A plain-table report (purchases, returns, cash, profit…) over the Reports
+/// screen's date range, whole days.
+final tableReportProvider = FutureProvider.autoDispose.family<TableReport, TableReportKind>((ref, kind) {
+  final range = ref.watch(reportDateRangeProvider);
+  return TableReportBuilder(ref.watch(appDatabaseProvider)).build(kind, range.start, range.end);
 });

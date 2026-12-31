@@ -116,7 +116,9 @@ class _FrozenColumnTableState extends State<_FrozenColumnTable> {
   /// Size columns: the register's 7, then this report's extra sizes.
   List<String> get _sizeLabels => [...CounterBrandwiseReportTable.sizeLabels, ...widget.report.extraSizes];
   int get _cols => _sizeLabels.length;
-  double get _scrollW => (_sizeW * _cols * 4) + (_sepW * 4) + CounterBrandwiseReportTable.middleManufacturerWidth;
+  bool get _breakage => widget.report.hasBreakage;
+  int get _groups => _breakage ? 5 : 4;
+  double get _scrollW => (_sizeW * _cols * _groups) + (_sepW * _groups) + CounterBrandwiseReportTable.middleManufacturerWidth;
 
   static const _headerH = CounterBrandwiseReportTable.headerTotalH;
   static const _groupH = CounterBrandwiseReportTable.groupHeaderH;
@@ -500,6 +502,27 @@ class _FrozenColumnTableState extends State<_FrozenColumnTable> {
             ),
           ),
           Container(width: _sepW, color: _strongBorder),
+          // BREAKAGE (only on days that have some)
+          if (_breakage) Container(
+            width: _sizeW * _cols,
+            height: _groupH,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: _headerBg,
+              border: Border(bottom: BorderSide(color: _cellBorder.withValues(alpha: 0.3))),
+            ),
+            child: const Text(
+              'BREAKAGE',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
+                letterSpacing: 0.8,
+              ),
+            ),
+          ),
+          if (_breakage) Container(width: _sepW, color: _strongBorder),
           // CLOSING BALANCE
           Container(
             width: _sizeW * _cols,
@@ -562,6 +585,11 @@ class _FrozenColumnTableState extends State<_FrozenColumnTable> {
           // Sale sizes
           for (final label in _sizeLabels) _buildSizeHeaderCell(label),
           Container(width: _sepW, color: _strongBorder),
+          // Breakage sizes
+          if (_breakage) ...[
+            for (final label in _sizeLabels) _buildSizeHeaderCell(label),
+            Container(width: _sepW, color: _strongBorder),
+          ],
           // Closing sizes
           for (final label in _sizeLabels) _buildSizeHeaderCell(label),
         ],
@@ -638,6 +666,8 @@ class _FrozenColumnTableState extends State<_FrozenColumnTable> {
                     ),
                   ),
                   ..._buildQtyGroup(item.sale, groupIndex: 1, bg: bg, isRowSelected: isSelected),
+                  if (_breakage)
+                    ..._buildQtyGroup(item.breakage, groupIndex: 1, bg: bg, isRowSelected: isSelected),
                   ..._buildQtyGroup(item.closingBalance, groupIndex: 1, bg: bg, isRowSelected: isSelected),
                 ],
               ),
@@ -676,6 +706,8 @@ class _FrozenColumnTableState extends State<_FrozenColumnTable> {
               ),
             ),
             ..._buildQtyGroup(category.subtotal.sale, groupIndex: 1, bg: _subtotalBg, bold: true),
+            if (_breakage)
+              ..._buildQtyGroup(category.subtotal.breakage, groupIndex: 1, bg: _subtotalBg, bold: true),
             ..._buildQtyGroup(category.subtotal.closingBalance, groupIndex: 1, bg: _subtotalBg, bold: true),
           ],
         ),

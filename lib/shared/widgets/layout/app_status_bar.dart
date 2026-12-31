@@ -148,7 +148,7 @@ class AppStatusBar extends ConsumerWidget {
           space,
           _HotkeyPill(keyLabel: 'F3', actionLabel: 'Sales Bill'),
           space,
-          _HotkeyPill(keyLabel: 'F6', actionLabel: 'Daily Sale'),
+          _HotkeyPill(keyLabel: 'F6', actionLabel: 'Reports'),
           space,
           _HotkeyPill(keyLabel: 'F10', actionLabel: 'Brandwise'),
         ];
@@ -176,7 +176,7 @@ class AppStatusBar extends ConsumerWidget {
       case 9:
       case 10:
         return const [
-          _HotkeyPill(keyLabel: 'F6', actionLabel: 'Daily Sale'),
+          _HotkeyPill(keyLabel: 'F6', actionLabel: 'Reports'),
           space,
           _HotkeyPill(keyLabel: 'F10', actionLabel: 'Brandwise'),
           space,

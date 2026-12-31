@@ -19,6 +19,7 @@ import 'bulk_select.dart';
 import 'shop_prefix_chip.dart';
 import '../material_browser_controller.dart';
 import '../../../../core/format/money.dart';
+import '../../../../shared/widgets/hover/hover.dart';
 
 enum _SortField { name, id, saleRate }
 
@@ -201,7 +202,7 @@ class _MaterialsTableState extends ConsumerState<MaterialsTable> with BulkSelect
                       itemBuilder: (context, idx) {
                         final cat = allCategories[idx];
                         final isSelected = _selectedCategory == cat;
-                        return InkWell(
+                        return HoverTap(
                           onTap: () => setState(() => _selectedCategory = cat),
                           borderRadius: BorderRadius.circular(AppRadius.md),
                           child: AnimatedContainer(
@@ -407,7 +408,7 @@ class _MaterialsTableState extends ConsumerState<MaterialsTable> with BulkSelect
     final isCurrent = _sortField == field;
     return Expanded(
       flex: flex,
-      child: InkWell(
+      child: HoverTap(
         onTap: () => _toggleSort(field),
         child: Row(
           mainAxisAlignment: alignEnd ? MainAxisAlignment.end : MainAxisAlignment.start,
@@ -443,7 +444,7 @@ class _MaterialsTableState extends ConsumerState<MaterialsTable> with BulkSelect
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 1.5),
-      child: InkWell(
+      child: HoverTap(
         onTap: () => ref.read(materialBrowserProvider.notifier).selectById(m.id, allMaterials),
         borderRadius: BorderRadius.circular(6),
         child: AnimatedContainer(

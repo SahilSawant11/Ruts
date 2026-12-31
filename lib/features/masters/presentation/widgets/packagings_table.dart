@@ -14,6 +14,7 @@ import '../../data/masters_providers.dart';
 import 'bulk_select.dart';
 import '../../data/models/packaging_dto.dart';
 import '../packaging_browser_controller.dart';
+import '../../../../shared/widgets/hover/hover.dart';
 
 class PackagingsTable extends ConsumerStatefulWidget {
   const PackagingsTable({super.key, this.isSplitView = false});
@@ -216,7 +217,7 @@ class _PackagingsTableState extends ConsumerState<PackagingsTable> with BulkSele
           SelectBox(value: selectAllState(visibleIds), onChanged: () => toggleSelectAll(visibleIds)),
           Expanded(
             flex: 3,
-            child: InkWell(
+            child: HoverTap(
               onTap: () => setState(() => _sortAscending = !_sortAscending),
               child: Row(
                 children: [
@@ -253,7 +254,7 @@ class _PackagingsTableState extends ConsumerState<PackagingsTable> with BulkSele
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-      child: InkWell(
+      child: HoverTap(
         onTap: () => ref.read(packagingBrowserProvider.notifier).selectByName(name, allPackings),
         borderRadius: BorderRadius.circular(6),
         child: AnimatedContainer(

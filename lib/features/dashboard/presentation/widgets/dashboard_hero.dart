@@ -7,19 +7,22 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../shared/widgets/data/fact_card.dart';
 import '../../../../shared/widgets/data/figure.dart';
+import '../../../../shared/widgets/hover/hover.dart';
 import '../../../../shared/widgets/layout/app_card.dart';
 import '../../../inventory/data/inventory_providers.dart';
 import '../../data/dashboard_providers.dart';
 import '../../data/models/dashboard_summary_dto.dart';
 
-/// The gold field at the top of the dashboard: the period's sales as one
-/// big number with bills / average / returns under it, and four fact cards
+/// The gold band at the top of the dashboard: the period's sales with
+/// bills / average / returns under it, and four facts
 /// (purchases, purchase returns, low stock, products) on the right.
 /// Every period figure is compared with the equally long period before it.
 class DashboardHero extends ConsumerWidget {
   const DashboardHero({super.key});
+
+  static const _pad = AppSpacing.md;
+  static double heightFor(double textScale) => 2 * _pad + 34 + 88 * textScale;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -30,37 +33,18 @@ class DashboardHero extends ConsumerWidget {
 
     return AppCard(
       tone: CardTone.gold,
-      radius: AppRadius.xl,
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: LayoutBuilder(builder: (context, c) {
-        // Height grows with the Text size setting: a fixed part (padding,
-        // icons, gaps) plus a part for text that scales with it.
-        final textScale = MediaQuery.textScalerOf(context).scale(1);
-        final height = 120 + 212 * textScale;
-        final left = _SalesBlock(period: period, snapshot: snapshot);
-        final right = _FactGrid(snapshot: snapshot, summary: summary, lowStock: lowStock);
-        if (c.maxWidth < 900) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(height: height, child: left),
-              const SizedBox(height: AppSpacing.lg),
-              SizedBox(height: height, child: right)
-            ],
-          );
-        }
-        return SizedBox(
-          height: height,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(flex: 5, child: left),
-              const SizedBox(width: AppSpacing.lg),
-              Expanded(flex: 6, child: right),
-            ],
-          ),
-        );
-      }),
+      padding: const EdgeInsets.all(_pad),
+      child: SizedBox(
+        height: heightFor(MediaQuery.textScalerOf(context).scale(1)) - 2 * _pad,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(flex: 6, child: _SalesBlock(period: period, snapshot: snapshot)),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(flex: 6, child: _FactGrid(snapshot: snapshot, summary: summary, lowStock: lowStock)),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -73,39 +57,51 @@ class _SalesBlock extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final fg = AppCard.onColorFor(context, CardTone.gold);
-    final muted = AppCard.mutedOnFor(context, CardTone.gold);
     final dark = AppColors.isDark(context);
     final s = snapshot.valueOrNull;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text('Overview', style: AppTypography.h2.copyWith(color: fg, fontSize: 26)),
-        const SizedBox(height: AppSpacing.sm),
-        PillTabs<DashboardPeriod>(
-          values: DashboardPeriod.values,
-          selected: period,
-          label: (p) => p.label,
-          onSelected: (p) => ref.read(dashboardPeriodProvider.notifier).state = p,
-          onGold: !dark,
-          onInk: dark,
-          dense: true,
-        ),
-        const SizedBox(height: AppSpacing.xl),
-        Text('Sales', style: AppTypography.body.copyWith(color: muted, fontWeight: FontWeight.w600)),
-        const SizedBox(height: 6),
-        if (snapshot.hasError)
-          Text('Could not load: ${snapshot.error}', style: AppTypography.body.copyWith(color: fg))
-        else
-          Figure(
-            s == null ? '—' : Money.inr(s.sales.current, decimals: 0, symbol: false),
-            prefix: '₹',
-            size: 64,
-            color: fg,
+        Row(children: [
+          Text('Sales', style: AppTypography.sectionTitle.copyWith(color: fg)),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: PillTabs<DashboardPeriod>(
+                values: DashboardPeriod.values,
+                selected: period,
+                label: (p) => p.label,
+                onSelected: (p) => ref.read(dashboardPeriodProvider.notifier).state = p,
+                onGold: !dark,
+                onInk: dark,
+                dense: true,
+              ),
+            ),
           ),
-        const SizedBox(height: 10),
-        _DeltaPill(delta: s?.sales.deltaPercent, higherIsBetter: true, against: period.previousLabel),
-        const Spacer(),
-        const SizedBox(height: AppSpacing.lg),
+        ]),
+        if (snapshot.hasError)
+          Text('Could not load: ${snapshot.error}',
+              maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTypography.body.copyWith(color: fg))
+        else
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Figure(
+                  s == null ? '—' : Money.inr(s.sales.current, decimals: 0, symbol: false),
+                  prefix: '₹',
+                  size: 38,
+                  color: fg,
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                _DeltaPill(delta: s?.sales.deltaPercent, against: period.previousLabel),
+              ]),
+            ),
+          ),
         Row(
           children: [
             _MiniStat(label: 'Bills', value: s == null ? '—' : '${s.billCount.current.toInt()}'),
@@ -129,14 +125,17 @@ class _MiniStat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label,
-              style: AppTypography.caption.copyWith(color: AppCard.mutedOnFor(context, CardTone.gold), fontSize: 12)),
-          const SizedBox(height: 4),
-          Figure(value, size: 24, weight: FontWeight.w400, color: AppCard.onColorFor(context, CardTone.gold)),
-        ],
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Row(children: [
+          Text(label, style: AppTypography.caption.copyWith(color: AppCard.mutedOnFor(context, CardTone.gold))),
+          const SizedBox(width: 6),
+          Text(value,
+              style: AppTypography.body
+                  .copyWith(color: AppCard.onColorFor(context, CardTone.gold), fontWeight: FontWeight.w700)),
+          const SizedBox(width: AppSpacing.sm),
+        ]),
       ),
     );
   }
@@ -144,9 +143,8 @@ class _MiniStat extends StatelessWidget {
 
 /// "↑ 12% vs previous 7 days" on an ink pill; "—" when nothing to compare.
 class _DeltaPill extends StatelessWidget {
-  const _DeltaPill({required this.delta, required this.higherIsBetter, required this.against});
+  const _DeltaPill({required this.delta, required this.against});
   final double? delta;
-  final bool? higherIsBetter;
   final String against;
 
   @override
@@ -155,7 +153,7 @@ class _DeltaPill extends StatelessWidget {
     final text = d == null ? '— vs $against' : '${d >= 0 ? '↑' : '↓'} ${d.abs().toStringAsFixed(0)}% vs $against';
     final dark = AppColors.isDark(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: ShapeDecoration(color: dark ? AppColors.primary : AppColors.ink, shape: const StadiumBorder()),
       child: Text(text,
           style: AppTypography.caption
@@ -182,7 +180,7 @@ class _FactGrid extends StatelessWidget {
     }
 
     final cards = [
-      FactCard(
+      _FactTile(
         icon: AppIcons.purchaseBill,
         title: 'Purchases',
         value: money(s?.purchases),
@@ -190,7 +188,7 @@ class _FactGrid extends StatelessWidget {
         trailing: _TrailText(delta(s?.purchases)),
         onTap: () => context.go('/purchase'),
       ),
-      FactCard(
+      _FactTile(
         icon: AppIcons.purchaseReturn,
         title: 'Purchase Returns',
         value: money(s?.purchaseReturns),
@@ -198,7 +196,7 @@ class _FactGrid extends StatelessWidget {
         trailing: _TrailText(delta(s?.purchaseReturns)),
         onTap: () => context.go('/purchase-return'),
       ),
-      FactCard(
+      _FactTile(
         icon: AppIcons.warning,
         iconFill: (lowStock ?? 0) > 0 ? AppColors.chartRose : null,
         title: 'Low Stock',
@@ -211,7 +209,7 @@ class _FactGrid extends StatelessWidget {
         ),
         onTap: () => context.go('/inventory'),
       ),
-      FactCard(
+      _FactTile(
         icon: AppIcons.materials,
         title: 'SCM Codes',
         value: summary == null ? '—' : '${summary!.materialCount}',
@@ -223,13 +221,71 @@ class _FactGrid extends StatelessWidget {
     return Column(
       children: [
         Expanded(
-            child: Row(children: [Expanded(child: cards[0]), const SizedBox(width: 12), Expanded(child: cards[1])])),
-        const SizedBox(height: 12),
+            child: Row(children: [Expanded(child: cards[0]), const SizedBox(width: 8), Expanded(child: cards[1])])),
+        const SizedBox(height: 8),
         Expanded(
-            child: Row(children: [Expanded(child: cards[2]), const SizedBox(width: 12), Expanded(child: cards[3])])),
+            child: Row(children: [Expanded(child: cards[2]), const SizedBox(width: 8), Expanded(child: cards[3])])),
       ],
     );
   }
+}
+
+/// One fact on a line of its own: icon, label over figure, detail on the right.
+class _FactTile extends StatelessWidget {
+  const _FactTile({
+    required this.icon,
+    required this.title,
+    required this.value,
+    required this.trailing,
+    required this.onTap,
+    this.prefix,
+    this.unit,
+    this.iconFill,
+  });
+  final AppIconData icon;
+  final String title, value;
+  final String? prefix, unit;
+  final Widget trailing;
+  final VoidCallback onTap;
+  final Color? iconFill;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: AppColors.isDark(context) ? AppColors.ink : Colors.white,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        child: HoverTap(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            child: Row(children: [
+              Container(
+                width: 28,
+                height: 28,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: iconFill ?? AppColors.primary),
+                child: AppIcon(icon, size: 14, color: AppColors.ink),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(title,
+                        style: AppTypography.caption
+                            .copyWith(color: AppColors.textSecondaryFor(context), fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 2),
+                    Figure(value, prefix: prefix, unit: unit, size: 22, weight: FontWeight.w500),
+                  ]),
+                ),
+              ),
+              const SizedBox(width: 8),
+              trailing,
+            ]),
+          ),
+        ),
+      );
 }
 
 class _TrailText extends StatelessWidget {

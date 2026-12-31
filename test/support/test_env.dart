@@ -39,6 +39,10 @@ class TestEnv {
     return TestEnv._(root, db);
   }
 
+  /// Opens [env]'s database file again (it must be closed), running any
+  /// migrations.
+  static TestEnv reopen(TestEnv env, String path) => TestEnv._(env.root, AppDatabase(NativeDatabase(File(path))));
+
   Future<void> dispose() async {
     await db.close();
     DbPaths.rootOverride = null;

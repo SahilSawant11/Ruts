@@ -16,6 +16,7 @@ import '../purchase_form_controller.dart';
 import 'add_material_line_dialog.dart';
 import '../../../../shared/keyboard/screen_key_guard.dart';
 import '../../../../core/local/material_lookup_cache.dart';
+import '../../../../shared/widgets/hover/hover.dart';
 
 /// Comprehensive POS Quick Add Bar for the Purchase Bill screen.
 /// Provides all capabilities and parameters from the OG screen:
@@ -548,7 +549,9 @@ class _PurchaseQuickAddBarState extends ConsumerState<PurchaseQuickAddBar> {
                                     ),
                                   ),
                                   const SizedBox(width: 4),
-                                  GestureDetector(
+                                  HoverTap(
+                                    borderRadius: BorderRadius.circular(4),
+                                    tabStop: false,
                                     onTap: () {
                                       setState(() {
                                         _selectedMaterial = null;
@@ -1099,7 +1102,7 @@ class _PurchaseQuickAddBarState extends ConsumerState<PurchaseQuickAddBar> {
                       itemBuilder: (context, index) {
                         final item = _suggestions[index];
                         final isHighlighted = index == _highlightedSuggestionIndex;
-                        return InkWell(
+                        return HoverTap(
                           onTap: () => _onMaterialSelected(item),
                           child: Container(
                             color: isHighlighted

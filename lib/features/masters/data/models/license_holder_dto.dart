@@ -7,6 +7,7 @@ class LicenseHolderDto {
     required this.permitNo,
     required this.name,
     this.issuedDate,
+    this.expiryDate,
     this.whereGranted,
     this.city,
     this.validity = lifetime,
@@ -30,6 +31,7 @@ class LicenseHolderDto {
   final String permitNo;
   final String name;
   final String? issuedDate;
+  final String? expiryDate;
   final String? whereGranted;
   final String? city;
   final String validity;
@@ -43,11 +45,19 @@ class LicenseHolderDto {
   bool get isFrequentBuyer => category == frequentBuyer;
   bool get isOneTime => validity == oneTime;
 
+  /// Good through the whole of its expiry day. A date we can't read never
+  /// blocks a permit.
+  bool isExpiredOn(DateTime day) {
+    final d = parsePermitDate(expiryDate);
+    return d != null && DateTime(day.year, day.month, day.day).isAfter(d);
+  }
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'permitNo': permitNo,
         'name': name,
         'issuedDate': issuedDate,
+        'expiryDate': expiryDate,
         'whereGranted': whereGranted,
         'city': city,
         'validity': validity,
@@ -64,6 +74,7 @@ class LicenseHolderDto {
         permitNo: json['permitNo'] as String? ?? '',
         name: json['name'] as String? ?? '',
         issuedDate: json['issuedDate'] as String?,
+        expiryDate: json['expiryDate'] as String?,
         whereGranted: json['whereGranted'] as String?,
         city: json['city'] as String?,
         validity: json['validity'] as String? ?? lifetime,
@@ -80,6 +91,7 @@ class LicenseHolderDto {
     String? permitNo,
     String? name,
     String? issuedDate,
+    String? expiryDate,
     String? whereGranted,
     String? city,
     String? validity,
@@ -95,6 +107,7 @@ class LicenseHolderDto {
       permitNo: permitNo ?? this.permitNo,
       name: name ?? this.name,
       issuedDate: issuedDate ?? this.issuedDate,
+      expiryDate: expiryDate ?? this.expiryDate,
       whereGranted: whereGranted ?? this.whereGranted,
       city: city ?? this.city,
       validity: validity ?? this.validity,
@@ -106,4 +119,33 @@ class LicenseHolderDto {
       updatedAt: updatedAt ?? this.updatedAt,
     );
   }
+}
+
+const _months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+
+/// 24-Mar-2030, the way permits write dates.
+String formatPermitDate(DateTime d) {
+  final m = _months[d.month - 1];
+  return '${d.day.toString().padLeft(2, '0')}-${m[0].toUpperCase()}${m.substring(1)}-${d.year}';
+}
+
+/// Reads a permit date as people type it: 24-Mar-2030, 24/03/2030,
+/// 24.3.30 or 2030-03-24. Null when it isn't a real date.
+DateTime? parsePermitDate(String? raw) {
+  final parts = (raw ?? '')
+      .trim()
+      .toLowerCase()
+      .replaceFirst(RegExp(r't\d.*$'), '') // 2030-03-24T00:00
+      .split(RegExp(r'[-/. ]+'))
+      .where((p) => p.isNotEmpty).toList();
+  if (parts.length < 3) return null;
+  final yearFirst = parts[0].length == 4;
+  final day = int.tryParse(yearFirst ? parts[2] : parts[0]);
+  final year = int.tryParse(yearFirst ? parts[0] : parts[2]);
+  final monthText = parts[1];
+  final month = int.tryParse(monthText) ??
+      (monthText.length < 3 ? 0 : _months.indexOf(monthText.substring(0, 3)) + 1);
+  if (day == null || year == null || month < 1 || month > 12) return null;
+  final d = DateTime(year < 100 ? 2000 + year : year, month, day);
+  return d.month == month && d.day == day ? d : null;
 }

@@ -12,4 +12,5 @@ void refreshStockReports(void Function(ProviderOrFamily provider) invalidate) {
   invalidate(counterBrandwiseReportProvider);
   invalidate(salesReportProvider);
   invalidate(licenseHolderReportProvider);
+  invalidate(tableReportProvider);
 }

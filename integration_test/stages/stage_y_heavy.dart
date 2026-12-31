@@ -38,13 +38,13 @@ const _billsPerDay = 100;
 /// (id, name, type, packing, counter brand, rate, opening stock); all Beer
 /// except W* (Wine).
 const _catalog = <(String, String, String, String, String, double, int)>[
-  ('HS1', 'H KF STRONG 650', 'Strong', '650 ML', 'H Kingfisher Strong', 190, 150),
-  ('HS2', 'H KF STRONG 500 CAN', 'Strong', '500 ML (CAN)', 'h kingfisher strong', 160, 120),
-  ('HS3', 'H KF STRONG 330 CAN', 'Strong', '330 ML (CAN)', 'H Kingfisher Strong', 120, 72),
-  ('HS4', 'H TUBORG STRONG 650', 'Strong', '650 ML', '', 200, 120),
-  ('HS5', 'H BUDWEISER MAGNUM 650', 'Strong', '650 ML', '', 240, 96),
-  ('HS6', 'H HAYWARDS 5000 650', 'Strong', '650 ML', '', 150, 96),
-  ('HS7', 'H BEER TOWER 1000', 'Strong', '1000 ML', 'H Kingfisher Strong', 300, 36),
+  ('HS1', 'H KF STRONG 650', 'Fermented', '650 ML', 'H Kingfisher Strong', 190, 150),
+  ('HS2', 'H KF STRONG 500 CAN', 'Fermented', '500 ML (CAN)', 'h kingfisher strong', 160, 120),
+  ('HS3', 'H KF STRONG 330 CAN', 'Fermented', '330 ML (CAN)', 'H Kingfisher Strong', 120, 72),
+  ('HS4', 'H TUBORG STRONG 650', 'Fermented', '650 ML', '', 200, 120),
+  ('HS5', 'H BUDWEISER MAGNUM 650', 'Fermented', '650 ML', '', 240, 96),
+  ('HS6', 'H HAYWARDS 5000 650', 'Fermented', '650 ML', '', 150, 96),
+  ('HS7', 'H BEER TOWER 1000', 'Fermented', '1000 ML', 'H Kingfisher Strong', 300, 36),
   ('HM1', 'H KF PREMIUM 650', 'Mild', '650 ML', '', 180, 120),
   ('HM2', 'H KF PREMIUM 330', 'Mild', '330 ML', '', 110, 72),
   ('HM3', 'H TUBORG GREEN 650', 'Mild', '650 ML', '', 185, 96),

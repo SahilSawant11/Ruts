@@ -129,6 +129,16 @@ class _AppSidebarState extends ConsumerState<AppSidebar> {
                       setState(() => _isHovered = false);
                     },
                   ),
+                  if (can('/accounts')) SidebarItem(
+                    icon: AppIcons.wallet,
+                    label: 'Cash & Expenses',
+                    active: location == '/accounts',
+                    collapsed: collapsed,
+                    onTap: () {
+                      context.go('/accounts');
+                      setState(() => _isHovered = false);
+                    },
+                  ),
 
                   // 2. MASTERS
                   if (can('/material')) _SectionHeader(title: 'Masters', collapsed: collapsed),
@@ -220,9 +230,19 @@ class _AppSidebarState extends ConsumerState<AppSidebar> {
                       setState(() => _isHovered = false);
                     },
                   ),
+                  if (can('/stock-places')) SidebarItem(
+                    icon: AppIcons.swapHoriz,
+                    label: 'Stock Places',
+                    active: location == '/stock-places',
+                    collapsed: collapsed,
+                    onTap: () {
+                      context.go('/stock-places');
+                      setState(() => _isHovered = false);
+                    },
+                  ),
                   if (can('/reports')) SidebarItem(
                     icon: AppIcons.reports,
-                    label: 'SCM Daily Sale',
+                    label: 'Reports',
                     shortcut: 'F6',
                     active: location == '/reports',
                     collapsed: collapsed,

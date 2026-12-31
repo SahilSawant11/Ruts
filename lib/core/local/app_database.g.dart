@@ -390,7 +390,7 @@ class CachedMaterial extends DataClass implements Insertable<CachedMaterial> {
   /// material that uses it, `SCM/barcode` for the others).
   final String scmCode;
 
-  /// Beer only: Mild / Strong / Fermented. Empty for everything else.
+  /// Beer only: Mild / Fermented. Empty for everything else.
   final String liquorType;
 
   /// Counter brand — the bottle the counter sees ("Kingfisher Strong").
@@ -6699,6 +6699,12 @@ class $CachedLicenseHoldersTable extends CachedLicenseHolders
   late final GeneratedColumn<String> issuedDate = GeneratedColumn<String>(
       'issued_date', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _expiryDateMeta =
+      const VerificationMeta('expiryDate');
+  @override
+  late final GeneratedColumn<String> expiryDate = GeneratedColumn<String>(
+      'expiry_date', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
   static const VerificationMeta _whereGrantedMeta =
       const VerificationMeta('whereGranted');
   @override
@@ -6765,6 +6771,7 @@ class $CachedLicenseHoldersTable extends CachedLicenseHolders
         permitNo,
         name,
         issuedDate,
+        expiryDate,
         whereGranted,
         city,
         validity,
@@ -6808,6 +6815,12 @@ class $CachedLicenseHoldersTable extends CachedLicenseHolders
           _issuedDateMeta,
           issuedDate.isAcceptableOrUnknown(
               data['issued_date']!, _issuedDateMeta));
+    }
+    if (data.containsKey('expiry_date')) {
+      context.handle(
+          _expiryDateMeta,
+          expiryDate.isAcceptableOrUnknown(
+              data['expiry_date']!, _expiryDateMeta));
     }
     if (data.containsKey('where_granted')) {
       context.handle(
@@ -6864,6 +6877,8 @@ class $CachedLicenseHoldersTable extends CachedLicenseHolders
           .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
       issuedDate: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}issued_date']),
+      expiryDate: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}expiry_date']),
       whereGranted: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}where_granted']),
       city: attachedDatabase.typeMapping
@@ -6897,6 +6912,9 @@ class CachedLicenseHolder extends DataClass
   final String permitNo;
   final String name;
   final String? issuedDate;
+
+  /// When the permit runs out, as typed or picked (24-Mar-2030). Optional.
+  final String? expiryDate;
   final String? whereGranted;
   final String? city;
 
@@ -6915,6 +6933,7 @@ class CachedLicenseHolder extends DataClass
       required this.permitNo,
       required this.name,
       this.issuedDate,
+      this.expiryDate,
       this.whereGranted,
       this.city,
       required this.validity,
@@ -6932,6 +6951,9 @@ class CachedLicenseHolder extends DataClass
     map['name'] = Variable<String>(name);
     if (!nullToAbsent || issuedDate != null) {
       map['issued_date'] = Variable<String>(issuedDate);
+    }
+    if (!nullToAbsent || expiryDate != null) {
+      map['expiry_date'] = Variable<String>(expiryDate);
     }
     if (!nullToAbsent || whereGranted != null) {
       map['where_granted'] = Variable<String>(whereGranted);
@@ -6963,6 +6985,9 @@ class CachedLicenseHolder extends DataClass
       issuedDate: issuedDate == null && nullToAbsent
           ? const Value.absent()
           : Value(issuedDate),
+      expiryDate: expiryDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(expiryDate),
       whereGranted: whereGranted == null && nullToAbsent
           ? const Value.absent()
           : Value(whereGranted),
@@ -6990,6 +7015,7 @@ class CachedLicenseHolder extends DataClass
       permitNo: serializer.fromJson<String>(json['permitNo']),
       name: serializer.fromJson<String>(json['name']),
       issuedDate: serializer.fromJson<String?>(json['issuedDate']),
+      expiryDate: serializer.fromJson<String?>(json['expiryDate']),
       whereGranted: serializer.fromJson<String?>(json['whereGranted']),
       city: serializer.fromJson<String?>(json['city']),
       validity: serializer.fromJson<String>(json['validity']),
@@ -7009,6 +7035,7 @@ class CachedLicenseHolder extends DataClass
       'permitNo': serializer.toJson<String>(permitNo),
       'name': serializer.toJson<String>(name),
       'issuedDate': serializer.toJson<String?>(issuedDate),
+      'expiryDate': serializer.toJson<String?>(expiryDate),
       'whereGranted': serializer.toJson<String?>(whereGranted),
       'city': serializer.toJson<String?>(city),
       'validity': serializer.toJson<String>(validity),
@@ -7026,6 +7053,7 @@ class CachedLicenseHolder extends DataClass
           String? permitNo,
           String? name,
           Value<String?> issuedDate = const Value.absent(),
+          Value<String?> expiryDate = const Value.absent(),
           Value<String?> whereGranted = const Value.absent(),
           Value<String?> city = const Value.absent(),
           String? validity,
@@ -7040,6 +7068,7 @@ class CachedLicenseHolder extends DataClass
         permitNo: permitNo ?? this.permitNo,
         name: name ?? this.name,
         issuedDate: issuedDate.present ? issuedDate.value : this.issuedDate,
+        expiryDate: expiryDate.present ? expiryDate.value : this.expiryDate,
         whereGranted:
             whereGranted.present ? whereGranted.value : this.whereGranted,
         city: city.present ? city.value : this.city,
@@ -7058,6 +7087,8 @@ class CachedLicenseHolder extends DataClass
       name: data.name.present ? data.name.value : this.name,
       issuedDate:
           data.issuedDate.present ? data.issuedDate.value : this.issuedDate,
+      expiryDate:
+          data.expiryDate.present ? data.expiryDate.value : this.expiryDate,
       whereGranted: data.whereGranted.present
           ? data.whereGranted.value
           : this.whereGranted,
@@ -7079,6 +7110,7 @@ class CachedLicenseHolder extends DataClass
           ..write('permitNo: $permitNo, ')
           ..write('name: $name, ')
           ..write('issuedDate: $issuedDate, ')
+          ..write('expiryDate: $expiryDate, ')
           ..write('whereGranted: $whereGranted, ')
           ..write('city: $city, ')
           ..write('validity: $validity, ')
@@ -7098,6 +7130,7 @@ class CachedLicenseHolder extends DataClass
       permitNo,
       name,
       issuedDate,
+      expiryDate,
       whereGranted,
       city,
       validity,
@@ -7115,6 +7148,7 @@ class CachedLicenseHolder extends DataClass
           other.permitNo == this.permitNo &&
           other.name == this.name &&
           other.issuedDate == this.issuedDate &&
+          other.expiryDate == this.expiryDate &&
           other.whereGranted == this.whereGranted &&
           other.city == this.city &&
           other.validity == this.validity &&
@@ -7132,6 +7166,7 @@ class CachedLicenseHoldersCompanion
   final Value<String> permitNo;
   final Value<String> name;
   final Value<String?> issuedDate;
+  final Value<String?> expiryDate;
   final Value<String?> whereGranted;
   final Value<String?> city;
   final Value<String> validity;
@@ -7147,6 +7182,7 @@ class CachedLicenseHoldersCompanion
     this.permitNo = const Value.absent(),
     this.name = const Value.absent(),
     this.issuedDate = const Value.absent(),
+    this.expiryDate = const Value.absent(),
     this.whereGranted = const Value.absent(),
     this.city = const Value.absent(),
     this.validity = const Value.absent(),
@@ -7163,6 +7199,7 @@ class CachedLicenseHoldersCompanion
     required String permitNo,
     required String name,
     this.issuedDate = const Value.absent(),
+    this.expiryDate = const Value.absent(),
     this.whereGranted = const Value.absent(),
     this.city = const Value.absent(),
     this.validity = const Value.absent(),
@@ -7181,6 +7218,7 @@ class CachedLicenseHoldersCompanion
     Expression<String>? permitNo,
     Expression<String>? name,
     Expression<String>? issuedDate,
+    Expression<String>? expiryDate,
     Expression<String>? whereGranted,
     Expression<String>? city,
     Expression<String>? validity,
@@ -7197,6 +7235,7 @@ class CachedLicenseHoldersCompanion
       if (permitNo != null) 'permit_no': permitNo,
       if (name != null) 'name': name,
       if (issuedDate != null) 'issued_date': issuedDate,
+      if (expiryDate != null) 'expiry_date': expiryDate,
       if (whereGranted != null) 'where_granted': whereGranted,
       if (city != null) 'city': city,
       if (validity != null) 'validity': validity,
@@ -7215,6 +7254,7 @@ class CachedLicenseHoldersCompanion
       Value<String>? permitNo,
       Value<String>? name,
       Value<String?>? issuedDate,
+      Value<String?>? expiryDate,
       Value<String?>? whereGranted,
       Value<String?>? city,
       Value<String>? validity,
@@ -7230,6 +7270,7 @@ class CachedLicenseHoldersCompanion
       permitNo: permitNo ?? this.permitNo,
       name: name ?? this.name,
       issuedDate: issuedDate ?? this.issuedDate,
+      expiryDate: expiryDate ?? this.expiryDate,
       whereGranted: whereGranted ?? this.whereGranted,
       city: city ?? this.city,
       validity: validity ?? this.validity,
@@ -7257,6 +7298,9 @@ class CachedLicenseHoldersCompanion
     }
     if (issuedDate.present) {
       map['issued_date'] = Variable<String>(issuedDate.value);
+    }
+    if (expiryDate.present) {
+      map['expiry_date'] = Variable<String>(expiryDate.value);
     }
     if (whereGranted.present) {
       map['where_granted'] = Variable<String>(whereGranted.value);
@@ -7298,6 +7342,7 @@ class CachedLicenseHoldersCompanion
           ..write('permitNo: $permitNo, ')
           ..write('name: $name, ')
           ..write('issuedDate: $issuedDate, ')
+          ..write('expiryDate: $expiryDate, ')
           ..write('whereGranted: $whereGranted, ')
           ..write('city: $city, ')
           ..write('validity: $validity, ')
@@ -9456,6 +9501,2690 @@ class PurchaseReturnEntriesCompanion
   }
 }
 
+class $StockPlacesTable extends StockPlaces
+    with TableInfo<$StockPlacesTable, StockPlace> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $StockPlacesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+      'name', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _rankMeta = const VerificationMeta('rank');
+  @override
+  late final GeneratedColumn<int> rank = GeneratedColumn<int>(
+      'rank', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [id, name, rank];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'stock_places';
+  @override
+  VerificationContext validateIntegrity(Insertable<StockPlace> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+          _nameMeta, name.isAcceptableOrUnknown(data['name']!, _nameMeta));
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('rank')) {
+      context.handle(
+          _rankMeta, rank.isAcceptableOrUnknown(data['rank']!, _rankMeta));
+    } else if (isInserting) {
+      context.missing(_rankMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  StockPlace map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return StockPlace(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      name: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
+      rank: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}rank'])!,
+    );
+  }
+
+  @override
+  $StockPlacesTable createAlias(String alias) {
+    return $StockPlacesTable(attachedDatabase, alias);
+  }
+}
+
+class StockPlace extends DataClass implements Insertable<StockPlace> {
+  final String id;
+  final String name;
+  final int rank;
+  const StockPlace({required this.id, required this.name, required this.rank});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    map['rank'] = Variable<int>(rank);
+    return map;
+  }
+
+  StockPlacesCompanion toCompanion(bool nullToAbsent) {
+    return StockPlacesCompanion(
+      id: Value(id),
+      name: Value(name),
+      rank: Value(rank),
+    );
+  }
+
+  factory StockPlace.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return StockPlace(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      rank: serializer.fromJson<int>(json['rank']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'rank': serializer.toJson<int>(rank),
+    };
+  }
+
+  StockPlace copyWith({String? id, String? name, int? rank}) => StockPlace(
+        id: id ?? this.id,
+        name: name ?? this.name,
+        rank: rank ?? this.rank,
+      );
+  StockPlace copyWithCompanion(StockPlacesCompanion data) {
+    return StockPlace(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      rank: data.rank.present ? data.rank.value : this.rank,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StockPlace(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('rank: $rank')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, rank);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is StockPlace &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.rank == this.rank);
+}
+
+class StockPlacesCompanion extends UpdateCompanion<StockPlace> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<int> rank;
+  final Value<int> rowid;
+  const StockPlacesCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.rank = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  StockPlacesCompanion.insert({
+    required String id,
+    required String name,
+    required int rank,
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        name = Value(name),
+        rank = Value(rank);
+  static Insertable<StockPlace> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<int>? rank,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (rank != null) 'rank': rank,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  StockPlacesCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? name,
+      Value<int>? rank,
+      Value<int>? rowid}) {
+    return StockPlacesCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      rank: rank ?? this.rank,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (rank.present) {
+      map['rank'] = Variable<int>(rank.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StockPlacesCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('rank: $rank, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PlaceStocksTable extends PlaceStocks
+    with TableInfo<$PlaceStocksTable, PlaceStock> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PlaceStocksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _placeIdMeta =
+      const VerificationMeta('placeId');
+  @override
+  late final GeneratedColumn<String> placeId = GeneratedColumn<String>(
+      'place_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _materialIdMeta =
+      const VerificationMeta('materialId');
+  @override
+  late final GeneratedColumn<String> materialId = GeneratedColumn<String>(
+      'material_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _qtyMeta = const VerificationMeta('qty');
+  @override
+  late final GeneratedColumn<int> qty = GeneratedColumn<int>(
+      'qty', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [placeId, materialId, qty];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'place_stocks';
+  @override
+  VerificationContext validateIntegrity(Insertable<PlaceStock> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('place_id')) {
+      context.handle(_placeIdMeta,
+          placeId.isAcceptableOrUnknown(data['place_id']!, _placeIdMeta));
+    } else if (isInserting) {
+      context.missing(_placeIdMeta);
+    }
+    if (data.containsKey('material_id')) {
+      context.handle(
+          _materialIdMeta,
+          materialId.isAcceptableOrUnknown(
+              data['material_id']!, _materialIdMeta));
+    } else if (isInserting) {
+      context.missing(_materialIdMeta);
+    }
+    if (data.containsKey('qty')) {
+      context.handle(
+          _qtyMeta, qty.isAcceptableOrUnknown(data['qty']!, _qtyMeta));
+    } else if (isInserting) {
+      context.missing(_qtyMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {placeId, materialId};
+  @override
+  PlaceStock map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PlaceStock(
+      placeId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}place_id'])!,
+      materialId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}material_id'])!,
+      qty: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}qty'])!,
+    );
+  }
+
+  @override
+  $PlaceStocksTable createAlias(String alias) {
+    return $PlaceStocksTable(attachedDatabase, alias);
+  }
+}
+
+class PlaceStock extends DataClass implements Insertable<PlaceStock> {
+  final String placeId;
+  final String materialId;
+  final int qty;
+  const PlaceStock(
+      {required this.placeId, required this.materialId, required this.qty});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['place_id'] = Variable<String>(placeId);
+    map['material_id'] = Variable<String>(materialId);
+    map['qty'] = Variable<int>(qty);
+    return map;
+  }
+
+  PlaceStocksCompanion toCompanion(bool nullToAbsent) {
+    return PlaceStocksCompanion(
+      placeId: Value(placeId),
+      materialId: Value(materialId),
+      qty: Value(qty),
+    );
+  }
+
+  factory PlaceStock.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PlaceStock(
+      placeId: serializer.fromJson<String>(json['placeId']),
+      materialId: serializer.fromJson<String>(json['materialId']),
+      qty: serializer.fromJson<int>(json['qty']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'placeId': serializer.toJson<String>(placeId),
+      'materialId': serializer.toJson<String>(materialId),
+      'qty': serializer.toJson<int>(qty),
+    };
+  }
+
+  PlaceStock copyWith({String? placeId, String? materialId, int? qty}) =>
+      PlaceStock(
+        placeId: placeId ?? this.placeId,
+        materialId: materialId ?? this.materialId,
+        qty: qty ?? this.qty,
+      );
+  PlaceStock copyWithCompanion(PlaceStocksCompanion data) {
+    return PlaceStock(
+      placeId: data.placeId.present ? data.placeId.value : this.placeId,
+      materialId:
+          data.materialId.present ? data.materialId.value : this.materialId,
+      qty: data.qty.present ? data.qty.value : this.qty,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlaceStock(')
+          ..write('placeId: $placeId, ')
+          ..write('materialId: $materialId, ')
+          ..write('qty: $qty')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(placeId, materialId, qty);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PlaceStock &&
+          other.placeId == this.placeId &&
+          other.materialId == this.materialId &&
+          other.qty == this.qty);
+}
+
+class PlaceStocksCompanion extends UpdateCompanion<PlaceStock> {
+  final Value<String> placeId;
+  final Value<String> materialId;
+  final Value<int> qty;
+  final Value<int> rowid;
+  const PlaceStocksCompanion({
+    this.placeId = const Value.absent(),
+    this.materialId = const Value.absent(),
+    this.qty = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PlaceStocksCompanion.insert({
+    required String placeId,
+    required String materialId,
+    required int qty,
+    this.rowid = const Value.absent(),
+  })  : placeId = Value(placeId),
+        materialId = Value(materialId),
+        qty = Value(qty);
+  static Insertable<PlaceStock> custom({
+    Expression<String>? placeId,
+    Expression<String>? materialId,
+    Expression<int>? qty,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (placeId != null) 'place_id': placeId,
+      if (materialId != null) 'material_id': materialId,
+      if (qty != null) 'qty': qty,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PlaceStocksCompanion copyWith(
+      {Value<String>? placeId,
+      Value<String>? materialId,
+      Value<int>? qty,
+      Value<int>? rowid}) {
+    return PlaceStocksCompanion(
+      placeId: placeId ?? this.placeId,
+      materialId: materialId ?? this.materialId,
+      qty: qty ?? this.qty,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (placeId.present) {
+      map['place_id'] = Variable<String>(placeId.value);
+    }
+    if (materialId.present) {
+      map['material_id'] = Variable<String>(materialId.value);
+    }
+    if (qty.present) {
+      map['qty'] = Variable<int>(qty.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlaceStocksCompanion(')
+          ..write('placeId: $placeId, ')
+          ..write('materialId: $materialId, ')
+          ..write('qty: $qty, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $StockTransfersTable extends StockTransfers
+    with TableInfo<$StockTransfersTable, StockTransfer> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $StockTransfersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _materialIdMeta =
+      const VerificationMeta('materialId');
+  @override
+  late final GeneratedColumn<String> materialId = GeneratedColumn<String>(
+      'material_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _fromPlaceMeta =
+      const VerificationMeta('fromPlace');
+  @override
+  late final GeneratedColumn<String> fromPlace = GeneratedColumn<String>(
+      'from_place', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _toPlaceMeta =
+      const VerificationMeta('toPlace');
+  @override
+  late final GeneratedColumn<String> toPlace = GeneratedColumn<String>(
+      'to_place', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _qtyMeta = const VerificationMeta('qty');
+  @override
+  late final GeneratedColumn<int> qty = GeneratedColumn<int>(
+      'qty', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _movedByMeta =
+      const VerificationMeta('movedBy');
+  @override
+  late final GeneratedColumn<String> movedBy = GeneratedColumn<String>(
+      'moved_by', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _movedAtMeta =
+      const VerificationMeta('movedAt');
+  @override
+  late final GeneratedColumn<DateTime> movedAt = GeneratedColumn<DateTime>(
+      'moved_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns =>
+      [id, materialId, fromPlace, toPlace, qty, movedBy, movedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'stock_transfers';
+  @override
+  VerificationContext validateIntegrity(Insertable<StockTransfer> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('material_id')) {
+      context.handle(
+          _materialIdMeta,
+          materialId.isAcceptableOrUnknown(
+              data['material_id']!, _materialIdMeta));
+    } else if (isInserting) {
+      context.missing(_materialIdMeta);
+    }
+    if (data.containsKey('from_place')) {
+      context.handle(_fromPlaceMeta,
+          fromPlace.isAcceptableOrUnknown(data['from_place']!, _fromPlaceMeta));
+    } else if (isInserting) {
+      context.missing(_fromPlaceMeta);
+    }
+    if (data.containsKey('to_place')) {
+      context.handle(_toPlaceMeta,
+          toPlace.isAcceptableOrUnknown(data['to_place']!, _toPlaceMeta));
+    } else if (isInserting) {
+      context.missing(_toPlaceMeta);
+    }
+    if (data.containsKey('qty')) {
+      context.handle(
+          _qtyMeta, qty.isAcceptableOrUnknown(data['qty']!, _qtyMeta));
+    } else if (isInserting) {
+      context.missing(_qtyMeta);
+    }
+    if (data.containsKey('moved_by')) {
+      context.handle(_movedByMeta,
+          movedBy.isAcceptableOrUnknown(data['moved_by']!, _movedByMeta));
+    }
+    if (data.containsKey('moved_at')) {
+      context.handle(_movedAtMeta,
+          movedAt.isAcceptableOrUnknown(data['moved_at']!, _movedAtMeta));
+    } else if (isInserting) {
+      context.missing(_movedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  StockTransfer map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return StockTransfer(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      materialId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}material_id'])!,
+      fromPlace: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}from_place'])!,
+      toPlace: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}to_place'])!,
+      qty: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}qty'])!,
+      movedBy: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}moved_by']),
+      movedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}moved_at'])!,
+    );
+  }
+
+  @override
+  $StockTransfersTable createAlias(String alias) {
+    return $StockTransfersTable(attachedDatabase, alias);
+  }
+}
+
+class StockTransfer extends DataClass implements Insertable<StockTransfer> {
+  final String id;
+  final String materialId;
+  final String fromPlace;
+  final String toPlace;
+  final int qty;
+  final String? movedBy;
+  final DateTime movedAt;
+  const StockTransfer(
+      {required this.id,
+      required this.materialId,
+      required this.fromPlace,
+      required this.toPlace,
+      required this.qty,
+      this.movedBy,
+      required this.movedAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['material_id'] = Variable<String>(materialId);
+    map['from_place'] = Variable<String>(fromPlace);
+    map['to_place'] = Variable<String>(toPlace);
+    map['qty'] = Variable<int>(qty);
+    if (!nullToAbsent || movedBy != null) {
+      map['moved_by'] = Variable<String>(movedBy);
+    }
+    map['moved_at'] = Variable<DateTime>(movedAt);
+    return map;
+  }
+
+  StockTransfersCompanion toCompanion(bool nullToAbsent) {
+    return StockTransfersCompanion(
+      id: Value(id),
+      materialId: Value(materialId),
+      fromPlace: Value(fromPlace),
+      toPlace: Value(toPlace),
+      qty: Value(qty),
+      movedBy: movedBy == null && nullToAbsent
+          ? const Value.absent()
+          : Value(movedBy),
+      movedAt: Value(movedAt),
+    );
+  }
+
+  factory StockTransfer.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return StockTransfer(
+      id: serializer.fromJson<String>(json['id']),
+      materialId: serializer.fromJson<String>(json['materialId']),
+      fromPlace: serializer.fromJson<String>(json['fromPlace']),
+      toPlace: serializer.fromJson<String>(json['toPlace']),
+      qty: serializer.fromJson<int>(json['qty']),
+      movedBy: serializer.fromJson<String?>(json['movedBy']),
+      movedAt: serializer.fromJson<DateTime>(json['movedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'materialId': serializer.toJson<String>(materialId),
+      'fromPlace': serializer.toJson<String>(fromPlace),
+      'toPlace': serializer.toJson<String>(toPlace),
+      'qty': serializer.toJson<int>(qty),
+      'movedBy': serializer.toJson<String?>(movedBy),
+      'movedAt': serializer.toJson<DateTime>(movedAt),
+    };
+  }
+
+  StockTransfer copyWith(
+          {String? id,
+          String? materialId,
+          String? fromPlace,
+          String? toPlace,
+          int? qty,
+          Value<String?> movedBy = const Value.absent(),
+          DateTime? movedAt}) =>
+      StockTransfer(
+        id: id ?? this.id,
+        materialId: materialId ?? this.materialId,
+        fromPlace: fromPlace ?? this.fromPlace,
+        toPlace: toPlace ?? this.toPlace,
+        qty: qty ?? this.qty,
+        movedBy: movedBy.present ? movedBy.value : this.movedBy,
+        movedAt: movedAt ?? this.movedAt,
+      );
+  StockTransfer copyWithCompanion(StockTransfersCompanion data) {
+    return StockTransfer(
+      id: data.id.present ? data.id.value : this.id,
+      materialId:
+          data.materialId.present ? data.materialId.value : this.materialId,
+      fromPlace: data.fromPlace.present ? data.fromPlace.value : this.fromPlace,
+      toPlace: data.toPlace.present ? data.toPlace.value : this.toPlace,
+      qty: data.qty.present ? data.qty.value : this.qty,
+      movedBy: data.movedBy.present ? data.movedBy.value : this.movedBy,
+      movedAt: data.movedAt.present ? data.movedAt.value : this.movedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StockTransfer(')
+          ..write('id: $id, ')
+          ..write('materialId: $materialId, ')
+          ..write('fromPlace: $fromPlace, ')
+          ..write('toPlace: $toPlace, ')
+          ..write('qty: $qty, ')
+          ..write('movedBy: $movedBy, ')
+          ..write('movedAt: $movedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, materialId, fromPlace, toPlace, qty, movedBy, movedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is StockTransfer &&
+          other.id == this.id &&
+          other.materialId == this.materialId &&
+          other.fromPlace == this.fromPlace &&
+          other.toPlace == this.toPlace &&
+          other.qty == this.qty &&
+          other.movedBy == this.movedBy &&
+          other.movedAt == this.movedAt);
+}
+
+class StockTransfersCompanion extends UpdateCompanion<StockTransfer> {
+  final Value<String> id;
+  final Value<String> materialId;
+  final Value<String> fromPlace;
+  final Value<String> toPlace;
+  final Value<int> qty;
+  final Value<String?> movedBy;
+  final Value<DateTime> movedAt;
+  final Value<int> rowid;
+  const StockTransfersCompanion({
+    this.id = const Value.absent(),
+    this.materialId = const Value.absent(),
+    this.fromPlace = const Value.absent(),
+    this.toPlace = const Value.absent(),
+    this.qty = const Value.absent(),
+    this.movedBy = const Value.absent(),
+    this.movedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  StockTransfersCompanion.insert({
+    required String id,
+    required String materialId,
+    required String fromPlace,
+    required String toPlace,
+    required int qty,
+    this.movedBy = const Value.absent(),
+    required DateTime movedAt,
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        materialId = Value(materialId),
+        fromPlace = Value(fromPlace),
+        toPlace = Value(toPlace),
+        qty = Value(qty),
+        movedAt = Value(movedAt);
+  static Insertable<StockTransfer> custom({
+    Expression<String>? id,
+    Expression<String>? materialId,
+    Expression<String>? fromPlace,
+    Expression<String>? toPlace,
+    Expression<int>? qty,
+    Expression<String>? movedBy,
+    Expression<DateTime>? movedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (materialId != null) 'material_id': materialId,
+      if (fromPlace != null) 'from_place': fromPlace,
+      if (toPlace != null) 'to_place': toPlace,
+      if (qty != null) 'qty': qty,
+      if (movedBy != null) 'moved_by': movedBy,
+      if (movedAt != null) 'moved_at': movedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  StockTransfersCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? materialId,
+      Value<String>? fromPlace,
+      Value<String>? toPlace,
+      Value<int>? qty,
+      Value<String?>? movedBy,
+      Value<DateTime>? movedAt,
+      Value<int>? rowid}) {
+    return StockTransfersCompanion(
+      id: id ?? this.id,
+      materialId: materialId ?? this.materialId,
+      fromPlace: fromPlace ?? this.fromPlace,
+      toPlace: toPlace ?? this.toPlace,
+      qty: qty ?? this.qty,
+      movedBy: movedBy ?? this.movedBy,
+      movedAt: movedAt ?? this.movedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (materialId.present) {
+      map['material_id'] = Variable<String>(materialId.value);
+    }
+    if (fromPlace.present) {
+      map['from_place'] = Variable<String>(fromPlace.value);
+    }
+    if (toPlace.present) {
+      map['to_place'] = Variable<String>(toPlace.value);
+    }
+    if (qty.present) {
+      map['qty'] = Variable<int>(qty.value);
+    }
+    if (movedBy.present) {
+      map['moved_by'] = Variable<String>(movedBy.value);
+    }
+    if (movedAt.present) {
+      map['moved_at'] = Variable<DateTime>(movedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StockTransfersCompanion(')
+          ..write('id: $id, ')
+          ..write('materialId: $materialId, ')
+          ..write('fromPlace: $fromPlace, ')
+          ..write('toPlace: $toPlace, ')
+          ..write('qty: $qty, ')
+          ..write('movedBy: $movedBy, ')
+          ..write('movedAt: $movedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $StockCountLinesTable extends StockCountLines
+    with TableInfo<$StockCountLinesTable, StockCountLine> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $StockCountLinesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _countIdMeta =
+      const VerificationMeta('countId');
+  @override
+  late final GeneratedColumn<String> countId = GeneratedColumn<String>(
+      'count_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _materialIdMeta =
+      const VerificationMeta('materialId');
+  @override
+  late final GeneratedColumn<String> materialId = GeneratedColumn<String>(
+      'material_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _placeIdMeta =
+      const VerificationMeta('placeId');
+  @override
+  late final GeneratedColumn<String> placeId = GeneratedColumn<String>(
+      'place_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _placeNameMeta =
+      const VerificationMeta('placeName');
+  @override
+  late final GeneratedColumn<String> placeName = GeneratedColumn<String>(
+      'place_name', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _expectedMeta =
+      const VerificationMeta('expected');
+  @override
+  late final GeneratedColumn<int> expected = GeneratedColumn<int>(
+      'expected', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _countedMeta =
+      const VerificationMeta('counted');
+  @override
+  late final GeneratedColumn<int> counted = GeneratedColumn<int>(
+      'counted', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _countedByMeta =
+      const VerificationMeta('countedBy');
+  @override
+  late final GeneratedColumn<String> countedBy = GeneratedColumn<String>(
+      'counted_by', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _countedAtMeta =
+      const VerificationMeta('countedAt');
+  @override
+  late final GeneratedColumn<DateTime> countedAt = GeneratedColumn<DateTime>(
+      'counted_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [
+        countId,
+        materialId,
+        placeId,
+        placeName,
+        expected,
+        counted,
+        countedBy,
+        countedAt
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'stock_count_lines';
+  @override
+  VerificationContext validateIntegrity(Insertable<StockCountLine> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('count_id')) {
+      context.handle(_countIdMeta,
+          countId.isAcceptableOrUnknown(data['count_id']!, _countIdMeta));
+    } else if (isInserting) {
+      context.missing(_countIdMeta);
+    }
+    if (data.containsKey('material_id')) {
+      context.handle(
+          _materialIdMeta,
+          materialId.isAcceptableOrUnknown(
+              data['material_id']!, _materialIdMeta));
+    } else if (isInserting) {
+      context.missing(_materialIdMeta);
+    }
+    if (data.containsKey('place_id')) {
+      context.handle(_placeIdMeta,
+          placeId.isAcceptableOrUnknown(data['place_id']!, _placeIdMeta));
+    } else if (isInserting) {
+      context.missing(_placeIdMeta);
+    }
+    if (data.containsKey('place_name')) {
+      context.handle(_placeNameMeta,
+          placeName.isAcceptableOrUnknown(data['place_name']!, _placeNameMeta));
+    } else if (isInserting) {
+      context.missing(_placeNameMeta);
+    }
+    if (data.containsKey('expected')) {
+      context.handle(_expectedMeta,
+          expected.isAcceptableOrUnknown(data['expected']!, _expectedMeta));
+    } else if (isInserting) {
+      context.missing(_expectedMeta);
+    }
+    if (data.containsKey('counted')) {
+      context.handle(_countedMeta,
+          counted.isAcceptableOrUnknown(data['counted']!, _countedMeta));
+    } else if (isInserting) {
+      context.missing(_countedMeta);
+    }
+    if (data.containsKey('counted_by')) {
+      context.handle(_countedByMeta,
+          countedBy.isAcceptableOrUnknown(data['counted_by']!, _countedByMeta));
+    }
+    if (data.containsKey('counted_at')) {
+      context.handle(_countedAtMeta,
+          countedAt.isAcceptableOrUnknown(data['counted_at']!, _countedAtMeta));
+    } else if (isInserting) {
+      context.missing(_countedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {countId, materialId, placeId};
+  @override
+  StockCountLine map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return StockCountLine(
+      countId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}count_id'])!,
+      materialId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}material_id'])!,
+      placeId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}place_id'])!,
+      placeName: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}place_name'])!,
+      expected: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}expected'])!,
+      counted: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}counted'])!,
+      countedBy: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}counted_by']),
+      countedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}counted_at'])!,
+    );
+  }
+
+  @override
+  $StockCountLinesTable createAlias(String alias) {
+    return $StockCountLinesTable(attachedDatabase, alias);
+  }
+}
+
+class StockCountLine extends DataClass implements Insertable<StockCountLine> {
+  final String countId;
+  final String materialId;
+  final String placeId;
+  final String placeName;
+  final int expected;
+  final int counted;
+  final String? countedBy;
+  final DateTime countedAt;
+  const StockCountLine(
+      {required this.countId,
+      required this.materialId,
+      required this.placeId,
+      required this.placeName,
+      required this.expected,
+      required this.counted,
+      this.countedBy,
+      required this.countedAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['count_id'] = Variable<String>(countId);
+    map['material_id'] = Variable<String>(materialId);
+    map['place_id'] = Variable<String>(placeId);
+    map['place_name'] = Variable<String>(placeName);
+    map['expected'] = Variable<int>(expected);
+    map['counted'] = Variable<int>(counted);
+    if (!nullToAbsent || countedBy != null) {
+      map['counted_by'] = Variable<String>(countedBy);
+    }
+    map['counted_at'] = Variable<DateTime>(countedAt);
+    return map;
+  }
+
+  StockCountLinesCompanion toCompanion(bool nullToAbsent) {
+    return StockCountLinesCompanion(
+      countId: Value(countId),
+      materialId: Value(materialId),
+      placeId: Value(placeId),
+      placeName: Value(placeName),
+      expected: Value(expected),
+      counted: Value(counted),
+      countedBy: countedBy == null && nullToAbsent
+          ? const Value.absent()
+          : Value(countedBy),
+      countedAt: Value(countedAt),
+    );
+  }
+
+  factory StockCountLine.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return StockCountLine(
+      countId: serializer.fromJson<String>(json['countId']),
+      materialId: serializer.fromJson<String>(json['materialId']),
+      placeId: serializer.fromJson<String>(json['placeId']),
+      placeName: serializer.fromJson<String>(json['placeName']),
+      expected: serializer.fromJson<int>(json['expected']),
+      counted: serializer.fromJson<int>(json['counted']),
+      countedBy: serializer.fromJson<String?>(json['countedBy']),
+      countedAt: serializer.fromJson<DateTime>(json['countedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'countId': serializer.toJson<String>(countId),
+      'materialId': serializer.toJson<String>(materialId),
+      'placeId': serializer.toJson<String>(placeId),
+      'placeName': serializer.toJson<String>(placeName),
+      'expected': serializer.toJson<int>(expected),
+      'counted': serializer.toJson<int>(counted),
+      'countedBy': serializer.toJson<String?>(countedBy),
+      'countedAt': serializer.toJson<DateTime>(countedAt),
+    };
+  }
+
+  StockCountLine copyWith(
+          {String? countId,
+          String? materialId,
+          String? placeId,
+          String? placeName,
+          int? expected,
+          int? counted,
+          Value<String?> countedBy = const Value.absent(),
+          DateTime? countedAt}) =>
+      StockCountLine(
+        countId: countId ?? this.countId,
+        materialId: materialId ?? this.materialId,
+        placeId: placeId ?? this.placeId,
+        placeName: placeName ?? this.placeName,
+        expected: expected ?? this.expected,
+        counted: counted ?? this.counted,
+        countedBy: countedBy.present ? countedBy.value : this.countedBy,
+        countedAt: countedAt ?? this.countedAt,
+      );
+  StockCountLine copyWithCompanion(StockCountLinesCompanion data) {
+    return StockCountLine(
+      countId: data.countId.present ? data.countId.value : this.countId,
+      materialId:
+          data.materialId.present ? data.materialId.value : this.materialId,
+      placeId: data.placeId.present ? data.placeId.value : this.placeId,
+      placeName: data.placeName.present ? data.placeName.value : this.placeName,
+      expected: data.expected.present ? data.expected.value : this.expected,
+      counted: data.counted.present ? data.counted.value : this.counted,
+      countedBy: data.countedBy.present ? data.countedBy.value : this.countedBy,
+      countedAt: data.countedAt.present ? data.countedAt.value : this.countedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StockCountLine(')
+          ..write('countId: $countId, ')
+          ..write('materialId: $materialId, ')
+          ..write('placeId: $placeId, ')
+          ..write('placeName: $placeName, ')
+          ..write('expected: $expected, ')
+          ..write('counted: $counted, ')
+          ..write('countedBy: $countedBy, ')
+          ..write('countedAt: $countedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(countId, materialId, placeId, placeName,
+      expected, counted, countedBy, countedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is StockCountLine &&
+          other.countId == this.countId &&
+          other.materialId == this.materialId &&
+          other.placeId == this.placeId &&
+          other.placeName == this.placeName &&
+          other.expected == this.expected &&
+          other.counted == this.counted &&
+          other.countedBy == this.countedBy &&
+          other.countedAt == this.countedAt);
+}
+
+class StockCountLinesCompanion extends UpdateCompanion<StockCountLine> {
+  final Value<String> countId;
+  final Value<String> materialId;
+  final Value<String> placeId;
+  final Value<String> placeName;
+  final Value<int> expected;
+  final Value<int> counted;
+  final Value<String?> countedBy;
+  final Value<DateTime> countedAt;
+  final Value<int> rowid;
+  const StockCountLinesCompanion({
+    this.countId = const Value.absent(),
+    this.materialId = const Value.absent(),
+    this.placeId = const Value.absent(),
+    this.placeName = const Value.absent(),
+    this.expected = const Value.absent(),
+    this.counted = const Value.absent(),
+    this.countedBy = const Value.absent(),
+    this.countedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  StockCountLinesCompanion.insert({
+    required String countId,
+    required String materialId,
+    required String placeId,
+    required String placeName,
+    required int expected,
+    required int counted,
+    this.countedBy = const Value.absent(),
+    required DateTime countedAt,
+    this.rowid = const Value.absent(),
+  })  : countId = Value(countId),
+        materialId = Value(materialId),
+        placeId = Value(placeId),
+        placeName = Value(placeName),
+        expected = Value(expected),
+        counted = Value(counted),
+        countedAt = Value(countedAt);
+  static Insertable<StockCountLine> custom({
+    Expression<String>? countId,
+    Expression<String>? materialId,
+    Expression<String>? placeId,
+    Expression<String>? placeName,
+    Expression<int>? expected,
+    Expression<int>? counted,
+    Expression<String>? countedBy,
+    Expression<DateTime>? countedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (countId != null) 'count_id': countId,
+      if (materialId != null) 'material_id': materialId,
+      if (placeId != null) 'place_id': placeId,
+      if (placeName != null) 'place_name': placeName,
+      if (expected != null) 'expected': expected,
+      if (counted != null) 'counted': counted,
+      if (countedBy != null) 'counted_by': countedBy,
+      if (countedAt != null) 'counted_at': countedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  StockCountLinesCompanion copyWith(
+      {Value<String>? countId,
+      Value<String>? materialId,
+      Value<String>? placeId,
+      Value<String>? placeName,
+      Value<int>? expected,
+      Value<int>? counted,
+      Value<String?>? countedBy,
+      Value<DateTime>? countedAt,
+      Value<int>? rowid}) {
+    return StockCountLinesCompanion(
+      countId: countId ?? this.countId,
+      materialId: materialId ?? this.materialId,
+      placeId: placeId ?? this.placeId,
+      placeName: placeName ?? this.placeName,
+      expected: expected ?? this.expected,
+      counted: counted ?? this.counted,
+      countedBy: countedBy ?? this.countedBy,
+      countedAt: countedAt ?? this.countedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (countId.present) {
+      map['count_id'] = Variable<String>(countId.value);
+    }
+    if (materialId.present) {
+      map['material_id'] = Variable<String>(materialId.value);
+    }
+    if (placeId.present) {
+      map['place_id'] = Variable<String>(placeId.value);
+    }
+    if (placeName.present) {
+      map['place_name'] = Variable<String>(placeName.value);
+    }
+    if (expected.present) {
+      map['expected'] = Variable<int>(expected.value);
+    }
+    if (counted.present) {
+      map['counted'] = Variable<int>(counted.value);
+    }
+    if (countedBy.present) {
+      map['counted_by'] = Variable<String>(countedBy.value);
+    }
+    if (countedAt.present) {
+      map['counted_at'] = Variable<DateTime>(countedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StockCountLinesCompanion(')
+          ..write('countId: $countId, ')
+          ..write('materialId: $materialId, ')
+          ..write('placeId: $placeId, ')
+          ..write('placeName: $placeName, ')
+          ..write('expected: $expected, ')
+          ..write('counted: $counted, ')
+          ..write('countedBy: $countedBy, ')
+          ..write('countedAt: $countedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $BreakageEntriesTable extends BreakageEntries
+    with TableInfo<$BreakageEntriesTable, BreakageEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BreakageEntriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _materialIdMeta =
+      const VerificationMeta('materialId');
+  @override
+  late final GeneratedColumn<String> materialId = GeneratedColumn<String>(
+      'material_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _materialNameMeta =
+      const VerificationMeta('materialName');
+  @override
+  late final GeneratedColumn<String> materialName = GeneratedColumn<String>(
+      'material_name', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _packingMeta =
+      const VerificationMeta('packing');
+  @override
+  late final GeneratedColumn<String> packing = GeneratedColumn<String>(
+      'packing', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _quantityMeta =
+      const VerificationMeta('quantity');
+  @override
+  late final GeneratedColumn<int> quantity = GeneratedColumn<int>(
+      'quantity', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+      'note', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _recordedByMeta =
+      const VerificationMeta('recordedBy');
+  @override
+  late final GeneratedColumn<String> recordedBy = GeneratedColumn<String>(
+      'recorded_by', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _brokenAtMeta =
+      const VerificationMeta('brokenAt');
+  @override
+  late final GeneratedColumn<DateTime> brokenAt = GeneratedColumn<DateTime>(
+      'broken_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        materialId,
+        materialName,
+        packing,
+        quantity,
+        note,
+        recordedBy,
+        brokenAt
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'breakage_entries';
+  @override
+  VerificationContext validateIntegrity(Insertable<BreakageEntry> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('material_id')) {
+      context.handle(
+          _materialIdMeta,
+          materialId.isAcceptableOrUnknown(
+              data['material_id']!, _materialIdMeta));
+    } else if (isInserting) {
+      context.missing(_materialIdMeta);
+    }
+    if (data.containsKey('material_name')) {
+      context.handle(
+          _materialNameMeta,
+          materialName.isAcceptableOrUnknown(
+              data['material_name']!, _materialNameMeta));
+    } else if (isInserting) {
+      context.missing(_materialNameMeta);
+    }
+    if (data.containsKey('packing')) {
+      context.handle(_packingMeta,
+          packing.isAcceptableOrUnknown(data['packing']!, _packingMeta));
+    }
+    if (data.containsKey('quantity')) {
+      context.handle(_quantityMeta,
+          quantity.isAcceptableOrUnknown(data['quantity']!, _quantityMeta));
+    } else if (isInserting) {
+      context.missing(_quantityMeta);
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+          _noteMeta, note.isAcceptableOrUnknown(data['note']!, _noteMeta));
+    }
+    if (data.containsKey('recorded_by')) {
+      context.handle(
+          _recordedByMeta,
+          recordedBy.isAcceptableOrUnknown(
+              data['recorded_by']!, _recordedByMeta));
+    }
+    if (data.containsKey('broken_at')) {
+      context.handle(_brokenAtMeta,
+          brokenAt.isAcceptableOrUnknown(data['broken_at']!, _brokenAtMeta));
+    } else if (isInserting) {
+      context.missing(_brokenAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  BreakageEntry map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BreakageEntry(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      materialId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}material_id'])!,
+      materialName: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}material_name'])!,
+      packing: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}packing'])!,
+      quantity: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}quantity'])!,
+      note: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}note']),
+      recordedBy: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}recorded_by']),
+      brokenAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}broken_at'])!,
+    );
+  }
+
+  @override
+  $BreakageEntriesTable createAlias(String alias) {
+    return $BreakageEntriesTable(attachedDatabase, alias);
+  }
+}
+
+class BreakageEntry extends DataClass implements Insertable<BreakageEntry> {
+  final String id;
+  final String materialId;
+  final String materialName;
+  final String packing;
+  final int quantity;
+  final String? note;
+  final String? recordedBy;
+  final DateTime brokenAt;
+  const BreakageEntry(
+      {required this.id,
+      required this.materialId,
+      required this.materialName,
+      required this.packing,
+      required this.quantity,
+      this.note,
+      this.recordedBy,
+      required this.brokenAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['material_id'] = Variable<String>(materialId);
+    map['material_name'] = Variable<String>(materialName);
+    map['packing'] = Variable<String>(packing);
+    map['quantity'] = Variable<int>(quantity);
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    if (!nullToAbsent || recordedBy != null) {
+      map['recorded_by'] = Variable<String>(recordedBy);
+    }
+    map['broken_at'] = Variable<DateTime>(brokenAt);
+    return map;
+  }
+
+  BreakageEntriesCompanion toCompanion(bool nullToAbsent) {
+    return BreakageEntriesCompanion(
+      id: Value(id),
+      materialId: Value(materialId),
+      materialName: Value(materialName),
+      packing: Value(packing),
+      quantity: Value(quantity),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      recordedBy: recordedBy == null && nullToAbsent
+          ? const Value.absent()
+          : Value(recordedBy),
+      brokenAt: Value(brokenAt),
+    );
+  }
+
+  factory BreakageEntry.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BreakageEntry(
+      id: serializer.fromJson<String>(json['id']),
+      materialId: serializer.fromJson<String>(json['materialId']),
+      materialName: serializer.fromJson<String>(json['materialName']),
+      packing: serializer.fromJson<String>(json['packing']),
+      quantity: serializer.fromJson<int>(json['quantity']),
+      note: serializer.fromJson<String?>(json['note']),
+      recordedBy: serializer.fromJson<String?>(json['recordedBy']),
+      brokenAt: serializer.fromJson<DateTime>(json['brokenAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'materialId': serializer.toJson<String>(materialId),
+      'materialName': serializer.toJson<String>(materialName),
+      'packing': serializer.toJson<String>(packing),
+      'quantity': serializer.toJson<int>(quantity),
+      'note': serializer.toJson<String?>(note),
+      'recordedBy': serializer.toJson<String?>(recordedBy),
+      'brokenAt': serializer.toJson<DateTime>(brokenAt),
+    };
+  }
+
+  BreakageEntry copyWith(
+          {String? id,
+          String? materialId,
+          String? materialName,
+          String? packing,
+          int? quantity,
+          Value<String?> note = const Value.absent(),
+          Value<String?> recordedBy = const Value.absent(),
+          DateTime? brokenAt}) =>
+      BreakageEntry(
+        id: id ?? this.id,
+        materialId: materialId ?? this.materialId,
+        materialName: materialName ?? this.materialName,
+        packing: packing ?? this.packing,
+        quantity: quantity ?? this.quantity,
+        note: note.present ? note.value : this.note,
+        recordedBy: recordedBy.present ? recordedBy.value : this.recordedBy,
+        brokenAt: brokenAt ?? this.brokenAt,
+      );
+  BreakageEntry copyWithCompanion(BreakageEntriesCompanion data) {
+    return BreakageEntry(
+      id: data.id.present ? data.id.value : this.id,
+      materialId:
+          data.materialId.present ? data.materialId.value : this.materialId,
+      materialName: data.materialName.present
+          ? data.materialName.value
+          : this.materialName,
+      packing: data.packing.present ? data.packing.value : this.packing,
+      quantity: data.quantity.present ? data.quantity.value : this.quantity,
+      note: data.note.present ? data.note.value : this.note,
+      recordedBy:
+          data.recordedBy.present ? data.recordedBy.value : this.recordedBy,
+      brokenAt: data.brokenAt.present ? data.brokenAt.value : this.brokenAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BreakageEntry(')
+          ..write('id: $id, ')
+          ..write('materialId: $materialId, ')
+          ..write('materialName: $materialName, ')
+          ..write('packing: $packing, ')
+          ..write('quantity: $quantity, ')
+          ..write('note: $note, ')
+          ..write('recordedBy: $recordedBy, ')
+          ..write('brokenAt: $brokenAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, materialId, materialName, packing,
+      quantity, note, recordedBy, brokenAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BreakageEntry &&
+          other.id == this.id &&
+          other.materialId == this.materialId &&
+          other.materialName == this.materialName &&
+          other.packing == this.packing &&
+          other.quantity == this.quantity &&
+          other.note == this.note &&
+          other.recordedBy == this.recordedBy &&
+          other.brokenAt == this.brokenAt);
+}
+
+class BreakageEntriesCompanion extends UpdateCompanion<BreakageEntry> {
+  final Value<String> id;
+  final Value<String> materialId;
+  final Value<String> materialName;
+  final Value<String> packing;
+  final Value<int> quantity;
+  final Value<String?> note;
+  final Value<String?> recordedBy;
+  final Value<DateTime> brokenAt;
+  final Value<int> rowid;
+  const BreakageEntriesCompanion({
+    this.id = const Value.absent(),
+    this.materialId = const Value.absent(),
+    this.materialName = const Value.absent(),
+    this.packing = const Value.absent(),
+    this.quantity = const Value.absent(),
+    this.note = const Value.absent(),
+    this.recordedBy = const Value.absent(),
+    this.brokenAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BreakageEntriesCompanion.insert({
+    required String id,
+    required String materialId,
+    required String materialName,
+    this.packing = const Value.absent(),
+    required int quantity,
+    this.note = const Value.absent(),
+    this.recordedBy = const Value.absent(),
+    required DateTime brokenAt,
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        materialId = Value(materialId),
+        materialName = Value(materialName),
+        quantity = Value(quantity),
+        brokenAt = Value(brokenAt);
+  static Insertable<BreakageEntry> custom({
+    Expression<String>? id,
+    Expression<String>? materialId,
+    Expression<String>? materialName,
+    Expression<String>? packing,
+    Expression<int>? quantity,
+    Expression<String>? note,
+    Expression<String>? recordedBy,
+    Expression<DateTime>? brokenAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (materialId != null) 'material_id': materialId,
+      if (materialName != null) 'material_name': materialName,
+      if (packing != null) 'packing': packing,
+      if (quantity != null) 'quantity': quantity,
+      if (note != null) 'note': note,
+      if (recordedBy != null) 'recorded_by': recordedBy,
+      if (brokenAt != null) 'broken_at': brokenAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BreakageEntriesCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? materialId,
+      Value<String>? materialName,
+      Value<String>? packing,
+      Value<int>? quantity,
+      Value<String?>? note,
+      Value<String?>? recordedBy,
+      Value<DateTime>? brokenAt,
+      Value<int>? rowid}) {
+    return BreakageEntriesCompanion(
+      id: id ?? this.id,
+      materialId: materialId ?? this.materialId,
+      materialName: materialName ?? this.materialName,
+      packing: packing ?? this.packing,
+      quantity: quantity ?? this.quantity,
+      note: note ?? this.note,
+      recordedBy: recordedBy ?? this.recordedBy,
+      brokenAt: brokenAt ?? this.brokenAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (materialId.present) {
+      map['material_id'] = Variable<String>(materialId.value);
+    }
+    if (materialName.present) {
+      map['material_name'] = Variable<String>(materialName.value);
+    }
+    if (packing.present) {
+      map['packing'] = Variable<String>(packing.value);
+    }
+    if (quantity.present) {
+      map['quantity'] = Variable<int>(quantity.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (recordedBy.present) {
+      map['recorded_by'] = Variable<String>(recordedBy.value);
+    }
+    if (brokenAt.present) {
+      map['broken_at'] = Variable<DateTime>(brokenAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BreakageEntriesCompanion(')
+          ..write('id: $id, ')
+          ..write('materialId: $materialId, ')
+          ..write('materialName: $materialName, ')
+          ..write('packing: $packing, ')
+          ..write('quantity: $quantity, ')
+          ..write('note: $note, ')
+          ..write('recordedBy: $recordedBy, ')
+          ..write('brokenAt: $brokenAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $MoneyPaymentsTable extends MoneyPayments
+    with TableInfo<$MoneyPaymentsTable, MoneyPayment> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MoneyPaymentsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+      'kind', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _supplierIdMeta =
+      const VerificationMeta('supplierId');
+  @override
+  late final GeneratedColumn<String> supplierId = GeneratedColumn<String>(
+      'supplier_id', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _paidToMeta = const VerificationMeta('paidTo');
+  @override
+  late final GeneratedColumn<String> paidTo = GeneratedColumn<String>(
+      'paid_to', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<double> amount = GeneratedColumn<double>(
+      'amount', aliasedName, false,
+      type: DriftSqlType.double, requiredDuringInsert: true);
+  static const VerificationMeta _payModeMeta =
+      const VerificationMeta('payMode');
+  @override
+  late final GeneratedColumn<String> payMode = GeneratedColumn<String>(
+      'pay_mode', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+      'note', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _paidOnMeta = const VerificationMeta('paidOn');
+  @override
+  late final GeneratedColumn<DateTime> paidOn = GeneratedColumn<DateTime>(
+      'paid_on', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _recordedByMeta =
+      const VerificationMeta('recordedBy');
+  @override
+  late final GeneratedColumn<String> recordedBy = GeneratedColumn<String>(
+      'recorded_by', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        kind,
+        supplierId,
+        paidTo,
+        amount,
+        payMode,
+        note,
+        paidOn,
+        recordedBy,
+        createdAt
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'money_payments';
+  @override
+  VerificationContext validateIntegrity(Insertable<MoneyPayment> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+          _kindMeta, kind.isAcceptableOrUnknown(data['kind']!, _kindMeta));
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('supplier_id')) {
+      context.handle(
+          _supplierIdMeta,
+          supplierId.isAcceptableOrUnknown(
+              data['supplier_id']!, _supplierIdMeta));
+    }
+    if (data.containsKey('paid_to')) {
+      context.handle(_paidToMeta,
+          paidTo.isAcceptableOrUnknown(data['paid_to']!, _paidToMeta));
+    }
+    if (data.containsKey('amount')) {
+      context.handle(_amountMeta,
+          amount.isAcceptableOrUnknown(data['amount']!, _amountMeta));
+    } else if (isInserting) {
+      context.missing(_amountMeta);
+    }
+    if (data.containsKey('pay_mode')) {
+      context.handle(_payModeMeta,
+          payMode.isAcceptableOrUnknown(data['pay_mode']!, _payModeMeta));
+    } else if (isInserting) {
+      context.missing(_payModeMeta);
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+          _noteMeta, note.isAcceptableOrUnknown(data['note']!, _noteMeta));
+    }
+    if (data.containsKey('paid_on')) {
+      context.handle(_paidOnMeta,
+          paidOn.isAcceptableOrUnknown(data['paid_on']!, _paidOnMeta));
+    } else if (isInserting) {
+      context.missing(_paidOnMeta);
+    }
+    if (data.containsKey('recorded_by')) {
+      context.handle(
+          _recordedByMeta,
+          recordedBy.isAcceptableOrUnknown(
+              data['recorded_by']!, _recordedByMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  MoneyPayment map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MoneyPayment(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      kind: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}kind'])!,
+      supplierId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}supplier_id']),
+      paidTo: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}paid_to'])!,
+      amount: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}amount'])!,
+      payMode: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}pay_mode'])!,
+      note: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}note']),
+      paidOn: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}paid_on'])!,
+      recordedBy: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}recorded_by']),
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+    );
+  }
+
+  @override
+  $MoneyPaymentsTable createAlias(String alias) {
+    return $MoneyPaymentsTable(attachedDatabase, alias);
+  }
+}
+
+class MoneyPayment extends DataClass implements Insertable<MoneyPayment> {
+  final String id;
+
+  /// 'Expense', 'Wages', 'Supplier' or 'Other'.
+  final String kind;
+  final String? supplierId;
+
+  /// Who was paid (the supplier's name for supplier payments).
+  final String paidTo;
+  final double amount;
+
+  /// 'Cash', 'UPI' or 'Bank'. Only Cash leaves the drawer.
+  final String payMode;
+  final String? note;
+
+  /// The business day (local midnight).
+  final DateTime paidOn;
+  final String? recordedBy;
+  final DateTime createdAt;
+  const MoneyPayment(
+      {required this.id,
+      required this.kind,
+      this.supplierId,
+      required this.paidTo,
+      required this.amount,
+      required this.payMode,
+      this.note,
+      required this.paidOn,
+      this.recordedBy,
+      required this.createdAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['kind'] = Variable<String>(kind);
+    if (!nullToAbsent || supplierId != null) {
+      map['supplier_id'] = Variable<String>(supplierId);
+    }
+    map['paid_to'] = Variable<String>(paidTo);
+    map['amount'] = Variable<double>(amount);
+    map['pay_mode'] = Variable<String>(payMode);
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    map['paid_on'] = Variable<DateTime>(paidOn);
+    if (!nullToAbsent || recordedBy != null) {
+      map['recorded_by'] = Variable<String>(recordedBy);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  MoneyPaymentsCompanion toCompanion(bool nullToAbsent) {
+    return MoneyPaymentsCompanion(
+      id: Value(id),
+      kind: Value(kind),
+      supplierId: supplierId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(supplierId),
+      paidTo: Value(paidTo),
+      amount: Value(amount),
+      payMode: Value(payMode),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      paidOn: Value(paidOn),
+      recordedBy: recordedBy == null && nullToAbsent
+          ? const Value.absent()
+          : Value(recordedBy),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory MoneyPayment.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MoneyPayment(
+      id: serializer.fromJson<String>(json['id']),
+      kind: serializer.fromJson<String>(json['kind']),
+      supplierId: serializer.fromJson<String?>(json['supplierId']),
+      paidTo: serializer.fromJson<String>(json['paidTo']),
+      amount: serializer.fromJson<double>(json['amount']),
+      payMode: serializer.fromJson<String>(json['payMode']),
+      note: serializer.fromJson<String?>(json['note']),
+      paidOn: serializer.fromJson<DateTime>(json['paidOn']),
+      recordedBy: serializer.fromJson<String?>(json['recordedBy']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'kind': serializer.toJson<String>(kind),
+      'supplierId': serializer.toJson<String?>(supplierId),
+      'paidTo': serializer.toJson<String>(paidTo),
+      'amount': serializer.toJson<double>(amount),
+      'payMode': serializer.toJson<String>(payMode),
+      'note': serializer.toJson<String?>(note),
+      'paidOn': serializer.toJson<DateTime>(paidOn),
+      'recordedBy': serializer.toJson<String?>(recordedBy),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  MoneyPayment copyWith(
+          {String? id,
+          String? kind,
+          Value<String?> supplierId = const Value.absent(),
+          String? paidTo,
+          double? amount,
+          String? payMode,
+          Value<String?> note = const Value.absent(),
+          DateTime? paidOn,
+          Value<String?> recordedBy = const Value.absent(),
+          DateTime? createdAt}) =>
+      MoneyPayment(
+        id: id ?? this.id,
+        kind: kind ?? this.kind,
+        supplierId: supplierId.present ? supplierId.value : this.supplierId,
+        paidTo: paidTo ?? this.paidTo,
+        amount: amount ?? this.amount,
+        payMode: payMode ?? this.payMode,
+        note: note.present ? note.value : this.note,
+        paidOn: paidOn ?? this.paidOn,
+        recordedBy: recordedBy.present ? recordedBy.value : this.recordedBy,
+        createdAt: createdAt ?? this.createdAt,
+      );
+  MoneyPayment copyWithCompanion(MoneyPaymentsCompanion data) {
+    return MoneyPayment(
+      id: data.id.present ? data.id.value : this.id,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      supplierId:
+          data.supplierId.present ? data.supplierId.value : this.supplierId,
+      paidTo: data.paidTo.present ? data.paidTo.value : this.paidTo,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      payMode: data.payMode.present ? data.payMode.value : this.payMode,
+      note: data.note.present ? data.note.value : this.note,
+      paidOn: data.paidOn.present ? data.paidOn.value : this.paidOn,
+      recordedBy:
+          data.recordedBy.present ? data.recordedBy.value : this.recordedBy,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MoneyPayment(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('supplierId: $supplierId, ')
+          ..write('paidTo: $paidTo, ')
+          ..write('amount: $amount, ')
+          ..write('payMode: $payMode, ')
+          ..write('note: $note, ')
+          ..write('paidOn: $paidOn, ')
+          ..write('recordedBy: $recordedBy, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, kind, supplierId, paidTo, amount, payMode,
+      note, paidOn, recordedBy, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MoneyPayment &&
+          other.id == this.id &&
+          other.kind == this.kind &&
+          other.supplierId == this.supplierId &&
+          other.paidTo == this.paidTo &&
+          other.amount == this.amount &&
+          other.payMode == this.payMode &&
+          other.note == this.note &&
+          other.paidOn == this.paidOn &&
+          other.recordedBy == this.recordedBy &&
+          other.createdAt == this.createdAt);
+}
+
+class MoneyPaymentsCompanion extends UpdateCompanion<MoneyPayment> {
+  final Value<String> id;
+  final Value<String> kind;
+  final Value<String?> supplierId;
+  final Value<String> paidTo;
+  final Value<double> amount;
+  final Value<String> payMode;
+  final Value<String?> note;
+  final Value<DateTime> paidOn;
+  final Value<String?> recordedBy;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const MoneyPaymentsCompanion({
+    this.id = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.supplierId = const Value.absent(),
+    this.paidTo = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.payMode = const Value.absent(),
+    this.note = const Value.absent(),
+    this.paidOn = const Value.absent(),
+    this.recordedBy = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MoneyPaymentsCompanion.insert({
+    required String id,
+    required String kind,
+    this.supplierId = const Value.absent(),
+    this.paidTo = const Value.absent(),
+    required double amount,
+    required String payMode,
+    this.note = const Value.absent(),
+    required DateTime paidOn,
+    this.recordedBy = const Value.absent(),
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        kind = Value(kind),
+        amount = Value(amount),
+        payMode = Value(payMode),
+        paidOn = Value(paidOn),
+        createdAt = Value(createdAt);
+  static Insertable<MoneyPayment> custom({
+    Expression<String>? id,
+    Expression<String>? kind,
+    Expression<String>? supplierId,
+    Expression<String>? paidTo,
+    Expression<double>? amount,
+    Expression<String>? payMode,
+    Expression<String>? note,
+    Expression<DateTime>? paidOn,
+    Expression<String>? recordedBy,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (kind != null) 'kind': kind,
+      if (supplierId != null) 'supplier_id': supplierId,
+      if (paidTo != null) 'paid_to': paidTo,
+      if (amount != null) 'amount': amount,
+      if (payMode != null) 'pay_mode': payMode,
+      if (note != null) 'note': note,
+      if (paidOn != null) 'paid_on': paidOn,
+      if (recordedBy != null) 'recorded_by': recordedBy,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MoneyPaymentsCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? kind,
+      Value<String?>? supplierId,
+      Value<String>? paidTo,
+      Value<double>? amount,
+      Value<String>? payMode,
+      Value<String?>? note,
+      Value<DateTime>? paidOn,
+      Value<String?>? recordedBy,
+      Value<DateTime>? createdAt,
+      Value<int>? rowid}) {
+    return MoneyPaymentsCompanion(
+      id: id ?? this.id,
+      kind: kind ?? this.kind,
+      supplierId: supplierId ?? this.supplierId,
+      paidTo: paidTo ?? this.paidTo,
+      amount: amount ?? this.amount,
+      payMode: payMode ?? this.payMode,
+      note: note ?? this.note,
+      paidOn: paidOn ?? this.paidOn,
+      recordedBy: recordedBy ?? this.recordedBy,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (supplierId.present) {
+      map['supplier_id'] = Variable<String>(supplierId.value);
+    }
+    if (paidTo.present) {
+      map['paid_to'] = Variable<String>(paidTo.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<double>(amount.value);
+    }
+    if (payMode.present) {
+      map['pay_mode'] = Variable<String>(payMode.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (paidOn.present) {
+      map['paid_on'] = Variable<DateTime>(paidOn.value);
+    }
+    if (recordedBy.present) {
+      map['recorded_by'] = Variable<String>(recordedBy.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MoneyPaymentsCompanion(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('supplierId: $supplierId, ')
+          ..write('paidTo: $paidTo, ')
+          ..write('amount: $amount, ')
+          ..write('payMode: $payMode, ')
+          ..write('note: $note, ')
+          ..write('paidOn: $paidOn, ')
+          ..write('recordedBy: $recordedBy, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CashDaysTable extends CashDays with TableInfo<$CashDaysTable, CashDay> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CashDaysTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _dayMeta = const VerificationMeta('day');
+  @override
+  late final GeneratedColumn<String> day = GeneratedColumn<String>(
+      'day', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _openingCashMeta =
+      const VerificationMeta('openingCash');
+  @override
+  late final GeneratedColumn<double> openingCash = GeneratedColumn<double>(
+      'opening_cash', aliasedName, true,
+      type: DriftSqlType.double, requiredDuringInsert: false);
+  static const VerificationMeta _countedCashMeta =
+      const VerificationMeta('countedCash');
+  @override
+  late final GeneratedColumn<double> countedCash = GeneratedColumn<double>(
+      'counted_cash', aliasedName, true,
+      type: DriftSqlType.double, requiredDuringInsert: false);
+  static const VerificationMeta _openingNotesMeta =
+      const VerificationMeta('openingNotes');
+  @override
+  late final GeneratedColumn<String> openingNotes = GeneratedColumn<String>(
+      'opening_notes', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _countedNotesMeta =
+      const VerificationMeta('countedNotes');
+  @override
+  late final GeneratedColumn<String> countedNotes = GeneratedColumn<String>(
+      'counted_notes', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+      'note', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _closedByMeta =
+      const VerificationMeta('closedBy');
+  @override
+  late final GeneratedColumn<String> closedBy = GeneratedColumn<String>(
+      'closed_by', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _closedAtMeta =
+      const VerificationMeta('closedAt');
+  @override
+  late final GeneratedColumn<DateTime> closedAt = GeneratedColumn<DateTime>(
+      'closed_at', aliasedName, true,
+      type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  @override
+  List<GeneratedColumn> get $columns => [
+        day,
+        openingCash,
+        countedCash,
+        openingNotes,
+        countedNotes,
+        note,
+        closedBy,
+        closedAt
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cash_days';
+  @override
+  VerificationContext validateIntegrity(Insertable<CashDay> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('day')) {
+      context.handle(
+          _dayMeta, day.isAcceptableOrUnknown(data['day']!, _dayMeta));
+    } else if (isInserting) {
+      context.missing(_dayMeta);
+    }
+    if (data.containsKey('opening_cash')) {
+      context.handle(
+          _openingCashMeta,
+          openingCash.isAcceptableOrUnknown(
+              data['opening_cash']!, _openingCashMeta));
+    }
+    if (data.containsKey('counted_cash')) {
+      context.handle(
+          _countedCashMeta,
+          countedCash.isAcceptableOrUnknown(
+              data['counted_cash']!, _countedCashMeta));
+    }
+    if (data.containsKey('opening_notes')) {
+      context.handle(
+          _openingNotesMeta,
+          openingNotes.isAcceptableOrUnknown(
+              data['opening_notes']!, _openingNotesMeta));
+    }
+    if (data.containsKey('counted_notes')) {
+      context.handle(
+          _countedNotesMeta,
+          countedNotes.isAcceptableOrUnknown(
+              data['counted_notes']!, _countedNotesMeta));
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+          _noteMeta, note.isAcceptableOrUnknown(data['note']!, _noteMeta));
+    }
+    if (data.containsKey('closed_by')) {
+      context.handle(_closedByMeta,
+          closedBy.isAcceptableOrUnknown(data['closed_by']!, _closedByMeta));
+    }
+    if (data.containsKey('closed_at')) {
+      context.handle(_closedAtMeta,
+          closedAt.isAcceptableOrUnknown(data['closed_at']!, _closedAtMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {day};
+  @override
+  CashDay map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CashDay(
+      day: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}day'])!,
+      openingCash: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}opening_cash']),
+      countedCash: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}counted_cash']),
+      openingNotes: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}opening_notes']),
+      countedNotes: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}counted_notes']),
+      note: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}note']),
+      closedBy: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}closed_by']),
+      closedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}closed_at']),
+    );
+  }
+
+  @override
+  $CashDaysTable createAlias(String alias) {
+    return $CashDaysTable(attachedDatabase, alias);
+  }
+}
+
+class CashDay extends DataClass implements Insertable<CashDay> {
+  /// yyyy-MM-dd.
+  final String day;
+  final double? openingCash;
+  final double? countedCash;
+
+  /// How many of each note or coin, as JSON ({"500": 10}), when they were
+  /// counted that way.
+  final String? openingNotes;
+  final String? countedNotes;
+  final String? note;
+  final String? closedBy;
+  final DateTime? closedAt;
+  const CashDay(
+      {required this.day,
+      this.openingCash,
+      this.countedCash,
+      this.openingNotes,
+      this.countedNotes,
+      this.note,
+      this.closedBy,
+      this.closedAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['day'] = Variable<String>(day);
+    if (!nullToAbsent || openingCash != null) {
+      map['opening_cash'] = Variable<double>(openingCash);
+    }
+    if (!nullToAbsent || countedCash != null) {
+      map['counted_cash'] = Variable<double>(countedCash);
+    }
+    if (!nullToAbsent || openingNotes != null) {
+      map['opening_notes'] = Variable<String>(openingNotes);
+    }
+    if (!nullToAbsent || countedNotes != null) {
+      map['counted_notes'] = Variable<String>(countedNotes);
+    }
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    if (!nullToAbsent || closedBy != null) {
+      map['closed_by'] = Variable<String>(closedBy);
+    }
+    if (!nullToAbsent || closedAt != null) {
+      map['closed_at'] = Variable<DateTime>(closedAt);
+    }
+    return map;
+  }
+
+  CashDaysCompanion toCompanion(bool nullToAbsent) {
+    return CashDaysCompanion(
+      day: Value(day),
+      openingCash: openingCash == null && nullToAbsent
+          ? const Value.absent()
+          : Value(openingCash),
+      countedCash: countedCash == null && nullToAbsent
+          ? const Value.absent()
+          : Value(countedCash),
+      openingNotes: openingNotes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(openingNotes),
+      countedNotes: countedNotes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(countedNotes),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      closedBy: closedBy == null && nullToAbsent
+          ? const Value.absent()
+          : Value(closedBy),
+      closedAt: closedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(closedAt),
+    );
+  }
+
+  factory CashDay.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CashDay(
+      day: serializer.fromJson<String>(json['day']),
+      openingCash: serializer.fromJson<double?>(json['openingCash']),
+      countedCash: serializer.fromJson<double?>(json['countedCash']),
+      openingNotes: serializer.fromJson<String?>(json['openingNotes']),
+      countedNotes: serializer.fromJson<String?>(json['countedNotes']),
+      note: serializer.fromJson<String?>(json['note']),
+      closedBy: serializer.fromJson<String?>(json['closedBy']),
+      closedAt: serializer.fromJson<DateTime?>(json['closedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'day': serializer.toJson<String>(day),
+      'openingCash': serializer.toJson<double?>(openingCash),
+      'countedCash': serializer.toJson<double?>(countedCash),
+      'openingNotes': serializer.toJson<String?>(openingNotes),
+      'countedNotes': serializer.toJson<String?>(countedNotes),
+      'note': serializer.toJson<String?>(note),
+      'closedBy': serializer.toJson<String?>(closedBy),
+      'closedAt': serializer.toJson<DateTime?>(closedAt),
+    };
+  }
+
+  CashDay copyWith(
+          {String? day,
+          Value<double?> openingCash = const Value.absent(),
+          Value<double?> countedCash = const Value.absent(),
+          Value<String?> openingNotes = const Value.absent(),
+          Value<String?> countedNotes = const Value.absent(),
+          Value<String?> note = const Value.absent(),
+          Value<String?> closedBy = const Value.absent(),
+          Value<DateTime?> closedAt = const Value.absent()}) =>
+      CashDay(
+        day: day ?? this.day,
+        openingCash: openingCash.present ? openingCash.value : this.openingCash,
+        countedCash: countedCash.present ? countedCash.value : this.countedCash,
+        openingNotes:
+            openingNotes.present ? openingNotes.value : this.openingNotes,
+        countedNotes:
+            countedNotes.present ? countedNotes.value : this.countedNotes,
+        note: note.present ? note.value : this.note,
+        closedBy: closedBy.present ? closedBy.value : this.closedBy,
+        closedAt: closedAt.present ? closedAt.value : this.closedAt,
+      );
+  CashDay copyWithCompanion(CashDaysCompanion data) {
+    return CashDay(
+      day: data.day.present ? data.day.value : this.day,
+      openingCash:
+          data.openingCash.present ? data.openingCash.value : this.openingCash,
+      countedCash:
+          data.countedCash.present ? data.countedCash.value : this.countedCash,
+      openingNotes: data.openingNotes.present
+          ? data.openingNotes.value
+          : this.openingNotes,
+      countedNotes: data.countedNotes.present
+          ? data.countedNotes.value
+          : this.countedNotes,
+      note: data.note.present ? data.note.value : this.note,
+      closedBy: data.closedBy.present ? data.closedBy.value : this.closedBy,
+      closedAt: data.closedAt.present ? data.closedAt.value : this.closedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CashDay(')
+          ..write('day: $day, ')
+          ..write('openingCash: $openingCash, ')
+          ..write('countedCash: $countedCash, ')
+          ..write('openingNotes: $openingNotes, ')
+          ..write('countedNotes: $countedNotes, ')
+          ..write('note: $note, ')
+          ..write('closedBy: $closedBy, ')
+          ..write('closedAt: $closedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(day, openingCash, countedCash, openingNotes,
+      countedNotes, note, closedBy, closedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CashDay &&
+          other.day == this.day &&
+          other.openingCash == this.openingCash &&
+          other.countedCash == this.countedCash &&
+          other.openingNotes == this.openingNotes &&
+          other.countedNotes == this.countedNotes &&
+          other.note == this.note &&
+          other.closedBy == this.closedBy &&
+          other.closedAt == this.closedAt);
+}
+
+class CashDaysCompanion extends UpdateCompanion<CashDay> {
+  final Value<String> day;
+  final Value<double?> openingCash;
+  final Value<double?> countedCash;
+  final Value<String?> openingNotes;
+  final Value<String?> countedNotes;
+  final Value<String?> note;
+  final Value<String?> closedBy;
+  final Value<DateTime?> closedAt;
+  final Value<int> rowid;
+  const CashDaysCompanion({
+    this.day = const Value.absent(),
+    this.openingCash = const Value.absent(),
+    this.countedCash = const Value.absent(),
+    this.openingNotes = const Value.absent(),
+    this.countedNotes = const Value.absent(),
+    this.note = const Value.absent(),
+    this.closedBy = const Value.absent(),
+    this.closedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CashDaysCompanion.insert({
+    required String day,
+    this.openingCash = const Value.absent(),
+    this.countedCash = const Value.absent(),
+    this.openingNotes = const Value.absent(),
+    this.countedNotes = const Value.absent(),
+    this.note = const Value.absent(),
+    this.closedBy = const Value.absent(),
+    this.closedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : day = Value(day);
+  static Insertable<CashDay> custom({
+    Expression<String>? day,
+    Expression<double>? openingCash,
+    Expression<double>? countedCash,
+    Expression<String>? openingNotes,
+    Expression<String>? countedNotes,
+    Expression<String>? note,
+    Expression<String>? closedBy,
+    Expression<DateTime>? closedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (day != null) 'day': day,
+      if (openingCash != null) 'opening_cash': openingCash,
+      if (countedCash != null) 'counted_cash': countedCash,
+      if (openingNotes != null) 'opening_notes': openingNotes,
+      if (countedNotes != null) 'counted_notes': countedNotes,
+      if (note != null) 'note': note,
+      if (closedBy != null) 'closed_by': closedBy,
+      if (closedAt != null) 'closed_at': closedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CashDaysCompanion copyWith(
+      {Value<String>? day,
+      Value<double?>? openingCash,
+      Value<double?>? countedCash,
+      Value<String?>? openingNotes,
+      Value<String?>? countedNotes,
+      Value<String?>? note,
+      Value<String?>? closedBy,
+      Value<DateTime?>? closedAt,
+      Value<int>? rowid}) {
+    return CashDaysCompanion(
+      day: day ?? this.day,
+      openingCash: openingCash ?? this.openingCash,
+      countedCash: countedCash ?? this.countedCash,
+      openingNotes: openingNotes ?? this.openingNotes,
+      countedNotes: countedNotes ?? this.countedNotes,
+      note: note ?? this.note,
+      closedBy: closedBy ?? this.closedBy,
+      closedAt: closedAt ?? this.closedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (day.present) {
+      map['day'] = Variable<String>(day.value);
+    }
+    if (openingCash.present) {
+      map['opening_cash'] = Variable<double>(openingCash.value);
+    }
+    if (countedCash.present) {
+      map['counted_cash'] = Variable<double>(countedCash.value);
+    }
+    if (openingNotes.present) {
+      map['opening_notes'] = Variable<String>(openingNotes.value);
+    }
+    if (countedNotes.present) {
+      map['counted_notes'] = Variable<String>(countedNotes.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (closedBy.present) {
+      map['closed_by'] = Variable<String>(closedBy.value);
+    }
+    if (closedAt.present) {
+      map['closed_at'] = Variable<DateTime>(closedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CashDaysCompanion(')
+          ..write('day: $day, ')
+          ..write('openingCash: $openingCash, ')
+          ..write('countedCash: $countedCash, ')
+          ..write('openingNotes: $openingNotes, ')
+          ..write('countedNotes: $countedNotes, ')
+          ..write('note: $note, ')
+          ..write('closedBy: $closedBy, ')
+          ..write('closedAt: $closedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -9487,6 +12216,15 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $SalesReturnEntriesTable(this);
   late final $PurchaseReturnEntriesTable purchaseReturnEntries =
       $PurchaseReturnEntriesTable(this);
+  late final $StockPlacesTable stockPlaces = $StockPlacesTable(this);
+  late final $PlaceStocksTable placeStocks = $PlaceStocksTable(this);
+  late final $StockTransfersTable stockTransfers = $StockTransfersTable(this);
+  late final $StockCountLinesTable stockCountLines =
+      $StockCountLinesTable(this);
+  late final $BreakageEntriesTable breakageEntries =
+      $BreakageEntriesTable(this);
+  late final $MoneyPaymentsTable moneyPayments = $MoneyPaymentsTable(this);
+  late final $CashDaysTable cashDays = $CashDaysTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -9507,7 +12245,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         appSettings,
         appUsers,
         salesReturnEntries,
-        purchaseReturnEntries
+        purchaseReturnEntries,
+        stockPlaces,
+        placeStocks,
+        stockTransfers,
+        stockCountLines,
+        breakageEntries,
+        moneyPayments,
+        cashDays
       ];
 }
 
@@ -12646,6 +15391,7 @@ typedef $$CachedLicenseHoldersTableCreateCompanionBuilder
   required String permitNo,
   required String name,
   Value<String?> issuedDate,
+  Value<String?> expiryDate,
   Value<String?> whereGranted,
   Value<String?> city,
   Value<String> validity,
@@ -12663,6 +15409,7 @@ typedef $$CachedLicenseHoldersTableUpdateCompanionBuilder
   Value<String> permitNo,
   Value<String> name,
   Value<String?> issuedDate,
+  Value<String?> expiryDate,
   Value<String?> whereGranted,
   Value<String?> city,
   Value<String> validity,
@@ -12695,6 +15442,9 @@ class $$CachedLicenseHoldersTableFilterComposer
 
   ColumnFilters<String> get issuedDate => $composableBuilder(
       column: $table.issuedDate, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get expiryDate => $composableBuilder(
+      column: $table.expiryDate, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<String> get whereGranted => $composableBuilder(
       column: $table.whereGranted, builder: (column) => ColumnFilters(column));
@@ -12745,6 +15495,9 @@ class $$CachedLicenseHoldersTableOrderingComposer
   ColumnOrderings<String> get issuedDate => $composableBuilder(
       column: $table.issuedDate, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<String> get expiryDate => $composableBuilder(
+      column: $table.expiryDate, builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<String> get whereGranted => $composableBuilder(
       column: $table.whereGranted,
       builder: (column) => ColumnOrderings(column));
@@ -12794,6 +15547,9 @@ class $$CachedLicenseHoldersTableAnnotationComposer
 
   GeneratedColumn<String> get issuedDate => $composableBuilder(
       column: $table.issuedDate, builder: (column) => column);
+
+  GeneratedColumn<String> get expiryDate => $composableBuilder(
+      column: $table.expiryDate, builder: (column) => column);
 
   GeneratedColumn<String> get whereGranted => $composableBuilder(
       column: $table.whereGranted, builder: (column) => column);
@@ -12857,6 +15613,7 @@ class $$CachedLicenseHoldersTableTableManager extends RootTableManager<
             Value<String> permitNo = const Value.absent(),
             Value<String> name = const Value.absent(),
             Value<String?> issuedDate = const Value.absent(),
+            Value<String?> expiryDate = const Value.absent(),
             Value<String?> whereGranted = const Value.absent(),
             Value<String?> city = const Value.absent(),
             Value<String> validity = const Value.absent(),
@@ -12873,6 +15630,7 @@ class $$CachedLicenseHoldersTableTableManager extends RootTableManager<
             permitNo: permitNo,
             name: name,
             issuedDate: issuedDate,
+            expiryDate: expiryDate,
             whereGranted: whereGranted,
             city: city,
             validity: validity,
@@ -12889,6 +15647,7 @@ class $$CachedLicenseHoldersTableTableManager extends RootTableManager<
             required String permitNo,
             required String name,
             Value<String?> issuedDate = const Value.absent(),
+            Value<String?> expiryDate = const Value.absent(),
             Value<String?> whereGranted = const Value.absent(),
             Value<String?> city = const Value.absent(),
             Value<String> validity = const Value.absent(),
@@ -12905,6 +15664,7 @@ class $$CachedLicenseHoldersTableTableManager extends RootTableManager<
             permitNo: permitNo,
             name: name,
             issuedDate: issuedDate,
+            expiryDate: expiryDate,
             whereGranted: whereGranted,
             city: city,
             validity: validity,
@@ -13952,6 +16712,1383 @@ typedef $$PurchaseReturnEntriesTableProcessedTableManager
         ),
         PurchaseReturnEntry,
         PrefetchHooks Function()>;
+typedef $$StockPlacesTableCreateCompanionBuilder = StockPlacesCompanion
+    Function({
+  required String id,
+  required String name,
+  required int rank,
+  Value<int> rowid,
+});
+typedef $$StockPlacesTableUpdateCompanionBuilder = StockPlacesCompanion
+    Function({
+  Value<String> id,
+  Value<String> name,
+  Value<int> rank,
+  Value<int> rowid,
+});
+
+class $$StockPlacesTableFilterComposer
+    extends Composer<_$AppDatabase, $StockPlacesTable> {
+  $$StockPlacesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get name => $composableBuilder(
+      column: $table.name, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get rank => $composableBuilder(
+      column: $table.rank, builder: (column) => ColumnFilters(column));
+}
+
+class $$StockPlacesTableOrderingComposer
+    extends Composer<_$AppDatabase, $StockPlacesTable> {
+  $$StockPlacesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get name => $composableBuilder(
+      column: $table.name, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get rank => $composableBuilder(
+      column: $table.rank, builder: (column) => ColumnOrderings(column));
+}
+
+class $$StockPlacesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $StockPlacesTable> {
+  $$StockPlacesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get rank =>
+      $composableBuilder(column: $table.rank, builder: (column) => column);
+}
+
+class $$StockPlacesTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $StockPlacesTable,
+    StockPlace,
+    $$StockPlacesTableFilterComposer,
+    $$StockPlacesTableOrderingComposer,
+    $$StockPlacesTableAnnotationComposer,
+    $$StockPlacesTableCreateCompanionBuilder,
+    $$StockPlacesTableUpdateCompanionBuilder,
+    (StockPlace, BaseReferences<_$AppDatabase, $StockPlacesTable, StockPlace>),
+    StockPlace,
+    PrefetchHooks Function()> {
+  $$StockPlacesTableTableManager(_$AppDatabase db, $StockPlacesTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$StockPlacesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$StockPlacesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$StockPlacesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> name = const Value.absent(),
+            Value<int> rank = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              StockPlacesCompanion(
+            id: id,
+            name: name,
+            rank: rank,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String name,
+            required int rank,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              StockPlacesCompanion.insert(
+            id: id,
+            name: name,
+            rank: rank,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$StockPlacesTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $StockPlacesTable,
+    StockPlace,
+    $$StockPlacesTableFilterComposer,
+    $$StockPlacesTableOrderingComposer,
+    $$StockPlacesTableAnnotationComposer,
+    $$StockPlacesTableCreateCompanionBuilder,
+    $$StockPlacesTableUpdateCompanionBuilder,
+    (StockPlace, BaseReferences<_$AppDatabase, $StockPlacesTable, StockPlace>),
+    StockPlace,
+    PrefetchHooks Function()>;
+typedef $$PlaceStocksTableCreateCompanionBuilder = PlaceStocksCompanion
+    Function({
+  required String placeId,
+  required String materialId,
+  required int qty,
+  Value<int> rowid,
+});
+typedef $$PlaceStocksTableUpdateCompanionBuilder = PlaceStocksCompanion
+    Function({
+  Value<String> placeId,
+  Value<String> materialId,
+  Value<int> qty,
+  Value<int> rowid,
+});
+
+class $$PlaceStocksTableFilterComposer
+    extends Composer<_$AppDatabase, $PlaceStocksTable> {
+  $$PlaceStocksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get placeId => $composableBuilder(
+      column: $table.placeId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get materialId => $composableBuilder(
+      column: $table.materialId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get qty => $composableBuilder(
+      column: $table.qty, builder: (column) => ColumnFilters(column));
+}
+
+class $$PlaceStocksTableOrderingComposer
+    extends Composer<_$AppDatabase, $PlaceStocksTable> {
+  $$PlaceStocksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get placeId => $composableBuilder(
+      column: $table.placeId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get materialId => $composableBuilder(
+      column: $table.materialId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get qty => $composableBuilder(
+      column: $table.qty, builder: (column) => ColumnOrderings(column));
+}
+
+class $$PlaceStocksTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PlaceStocksTable> {
+  $$PlaceStocksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get placeId =>
+      $composableBuilder(column: $table.placeId, builder: (column) => column);
+
+  GeneratedColumn<String> get materialId => $composableBuilder(
+      column: $table.materialId, builder: (column) => column);
+
+  GeneratedColumn<int> get qty =>
+      $composableBuilder(column: $table.qty, builder: (column) => column);
+}
+
+class $$PlaceStocksTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $PlaceStocksTable,
+    PlaceStock,
+    $$PlaceStocksTableFilterComposer,
+    $$PlaceStocksTableOrderingComposer,
+    $$PlaceStocksTableAnnotationComposer,
+    $$PlaceStocksTableCreateCompanionBuilder,
+    $$PlaceStocksTableUpdateCompanionBuilder,
+    (PlaceStock, BaseReferences<_$AppDatabase, $PlaceStocksTable, PlaceStock>),
+    PlaceStock,
+    PrefetchHooks Function()> {
+  $$PlaceStocksTableTableManager(_$AppDatabase db, $PlaceStocksTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PlaceStocksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PlaceStocksTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PlaceStocksTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> placeId = const Value.absent(),
+            Value<String> materialId = const Value.absent(),
+            Value<int> qty = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              PlaceStocksCompanion(
+            placeId: placeId,
+            materialId: materialId,
+            qty: qty,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String placeId,
+            required String materialId,
+            required int qty,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              PlaceStocksCompanion.insert(
+            placeId: placeId,
+            materialId: materialId,
+            qty: qty,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$PlaceStocksTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $PlaceStocksTable,
+    PlaceStock,
+    $$PlaceStocksTableFilterComposer,
+    $$PlaceStocksTableOrderingComposer,
+    $$PlaceStocksTableAnnotationComposer,
+    $$PlaceStocksTableCreateCompanionBuilder,
+    $$PlaceStocksTableUpdateCompanionBuilder,
+    (PlaceStock, BaseReferences<_$AppDatabase, $PlaceStocksTable, PlaceStock>),
+    PlaceStock,
+    PrefetchHooks Function()>;
+typedef $$StockTransfersTableCreateCompanionBuilder = StockTransfersCompanion
+    Function({
+  required String id,
+  required String materialId,
+  required String fromPlace,
+  required String toPlace,
+  required int qty,
+  Value<String?> movedBy,
+  required DateTime movedAt,
+  Value<int> rowid,
+});
+typedef $$StockTransfersTableUpdateCompanionBuilder = StockTransfersCompanion
+    Function({
+  Value<String> id,
+  Value<String> materialId,
+  Value<String> fromPlace,
+  Value<String> toPlace,
+  Value<int> qty,
+  Value<String?> movedBy,
+  Value<DateTime> movedAt,
+  Value<int> rowid,
+});
+
+class $$StockTransfersTableFilterComposer
+    extends Composer<_$AppDatabase, $StockTransfersTable> {
+  $$StockTransfersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get materialId => $composableBuilder(
+      column: $table.materialId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get fromPlace => $composableBuilder(
+      column: $table.fromPlace, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get toPlace => $composableBuilder(
+      column: $table.toPlace, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get qty => $composableBuilder(
+      column: $table.qty, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get movedBy => $composableBuilder(
+      column: $table.movedBy, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get movedAt => $composableBuilder(
+      column: $table.movedAt, builder: (column) => ColumnFilters(column));
+}
+
+class $$StockTransfersTableOrderingComposer
+    extends Composer<_$AppDatabase, $StockTransfersTable> {
+  $$StockTransfersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get materialId => $composableBuilder(
+      column: $table.materialId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get fromPlace => $composableBuilder(
+      column: $table.fromPlace, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get toPlace => $composableBuilder(
+      column: $table.toPlace, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get qty => $composableBuilder(
+      column: $table.qty, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get movedBy => $composableBuilder(
+      column: $table.movedBy, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get movedAt => $composableBuilder(
+      column: $table.movedAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$StockTransfersTableAnnotationComposer
+    extends Composer<_$AppDatabase, $StockTransfersTable> {
+  $$StockTransfersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get materialId => $composableBuilder(
+      column: $table.materialId, builder: (column) => column);
+
+  GeneratedColumn<String> get fromPlace =>
+      $composableBuilder(column: $table.fromPlace, builder: (column) => column);
+
+  GeneratedColumn<String> get toPlace =>
+      $composableBuilder(column: $table.toPlace, builder: (column) => column);
+
+  GeneratedColumn<int> get qty =>
+      $composableBuilder(column: $table.qty, builder: (column) => column);
+
+  GeneratedColumn<String> get movedBy =>
+      $composableBuilder(column: $table.movedBy, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get movedAt =>
+      $composableBuilder(column: $table.movedAt, builder: (column) => column);
+}
+
+class $$StockTransfersTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $StockTransfersTable,
+    StockTransfer,
+    $$StockTransfersTableFilterComposer,
+    $$StockTransfersTableOrderingComposer,
+    $$StockTransfersTableAnnotationComposer,
+    $$StockTransfersTableCreateCompanionBuilder,
+    $$StockTransfersTableUpdateCompanionBuilder,
+    (
+      StockTransfer,
+      BaseReferences<_$AppDatabase, $StockTransfersTable, StockTransfer>
+    ),
+    StockTransfer,
+    PrefetchHooks Function()> {
+  $$StockTransfersTableTableManager(
+      _$AppDatabase db, $StockTransfersTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$StockTransfersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$StockTransfersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$StockTransfersTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> materialId = const Value.absent(),
+            Value<String> fromPlace = const Value.absent(),
+            Value<String> toPlace = const Value.absent(),
+            Value<int> qty = const Value.absent(),
+            Value<String?> movedBy = const Value.absent(),
+            Value<DateTime> movedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              StockTransfersCompanion(
+            id: id,
+            materialId: materialId,
+            fromPlace: fromPlace,
+            toPlace: toPlace,
+            qty: qty,
+            movedBy: movedBy,
+            movedAt: movedAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String materialId,
+            required String fromPlace,
+            required String toPlace,
+            required int qty,
+            Value<String?> movedBy = const Value.absent(),
+            required DateTime movedAt,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              StockTransfersCompanion.insert(
+            id: id,
+            materialId: materialId,
+            fromPlace: fromPlace,
+            toPlace: toPlace,
+            qty: qty,
+            movedBy: movedBy,
+            movedAt: movedAt,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$StockTransfersTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $StockTransfersTable,
+    StockTransfer,
+    $$StockTransfersTableFilterComposer,
+    $$StockTransfersTableOrderingComposer,
+    $$StockTransfersTableAnnotationComposer,
+    $$StockTransfersTableCreateCompanionBuilder,
+    $$StockTransfersTableUpdateCompanionBuilder,
+    (
+      StockTransfer,
+      BaseReferences<_$AppDatabase, $StockTransfersTable, StockTransfer>
+    ),
+    StockTransfer,
+    PrefetchHooks Function()>;
+typedef $$StockCountLinesTableCreateCompanionBuilder = StockCountLinesCompanion
+    Function({
+  required String countId,
+  required String materialId,
+  required String placeId,
+  required String placeName,
+  required int expected,
+  required int counted,
+  Value<String?> countedBy,
+  required DateTime countedAt,
+  Value<int> rowid,
+});
+typedef $$StockCountLinesTableUpdateCompanionBuilder = StockCountLinesCompanion
+    Function({
+  Value<String> countId,
+  Value<String> materialId,
+  Value<String> placeId,
+  Value<String> placeName,
+  Value<int> expected,
+  Value<int> counted,
+  Value<String?> countedBy,
+  Value<DateTime> countedAt,
+  Value<int> rowid,
+});
+
+class $$StockCountLinesTableFilterComposer
+    extends Composer<_$AppDatabase, $StockCountLinesTable> {
+  $$StockCountLinesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get countId => $composableBuilder(
+      column: $table.countId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get materialId => $composableBuilder(
+      column: $table.materialId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get placeId => $composableBuilder(
+      column: $table.placeId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get placeName => $composableBuilder(
+      column: $table.placeName, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get expected => $composableBuilder(
+      column: $table.expected, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get counted => $composableBuilder(
+      column: $table.counted, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get countedBy => $composableBuilder(
+      column: $table.countedBy, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get countedAt => $composableBuilder(
+      column: $table.countedAt, builder: (column) => ColumnFilters(column));
+}
+
+class $$StockCountLinesTableOrderingComposer
+    extends Composer<_$AppDatabase, $StockCountLinesTable> {
+  $$StockCountLinesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get countId => $composableBuilder(
+      column: $table.countId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get materialId => $composableBuilder(
+      column: $table.materialId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get placeId => $composableBuilder(
+      column: $table.placeId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get placeName => $composableBuilder(
+      column: $table.placeName, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get expected => $composableBuilder(
+      column: $table.expected, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get counted => $composableBuilder(
+      column: $table.counted, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get countedBy => $composableBuilder(
+      column: $table.countedBy, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get countedAt => $composableBuilder(
+      column: $table.countedAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$StockCountLinesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $StockCountLinesTable> {
+  $$StockCountLinesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get countId =>
+      $composableBuilder(column: $table.countId, builder: (column) => column);
+
+  GeneratedColumn<String> get materialId => $composableBuilder(
+      column: $table.materialId, builder: (column) => column);
+
+  GeneratedColumn<String> get placeId =>
+      $composableBuilder(column: $table.placeId, builder: (column) => column);
+
+  GeneratedColumn<String> get placeName =>
+      $composableBuilder(column: $table.placeName, builder: (column) => column);
+
+  GeneratedColumn<int> get expected =>
+      $composableBuilder(column: $table.expected, builder: (column) => column);
+
+  GeneratedColumn<int> get counted =>
+      $composableBuilder(column: $table.counted, builder: (column) => column);
+
+  GeneratedColumn<String> get countedBy =>
+      $composableBuilder(column: $table.countedBy, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get countedAt =>
+      $composableBuilder(column: $table.countedAt, builder: (column) => column);
+}
+
+class $$StockCountLinesTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $StockCountLinesTable,
+    StockCountLine,
+    $$StockCountLinesTableFilterComposer,
+    $$StockCountLinesTableOrderingComposer,
+    $$StockCountLinesTableAnnotationComposer,
+    $$StockCountLinesTableCreateCompanionBuilder,
+    $$StockCountLinesTableUpdateCompanionBuilder,
+    (
+      StockCountLine,
+      BaseReferences<_$AppDatabase, $StockCountLinesTable, StockCountLine>
+    ),
+    StockCountLine,
+    PrefetchHooks Function()> {
+  $$StockCountLinesTableTableManager(
+      _$AppDatabase db, $StockCountLinesTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$StockCountLinesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$StockCountLinesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$StockCountLinesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> countId = const Value.absent(),
+            Value<String> materialId = const Value.absent(),
+            Value<String> placeId = const Value.absent(),
+            Value<String> placeName = const Value.absent(),
+            Value<int> expected = const Value.absent(),
+            Value<int> counted = const Value.absent(),
+            Value<String?> countedBy = const Value.absent(),
+            Value<DateTime> countedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              StockCountLinesCompanion(
+            countId: countId,
+            materialId: materialId,
+            placeId: placeId,
+            placeName: placeName,
+            expected: expected,
+            counted: counted,
+            countedBy: countedBy,
+            countedAt: countedAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String countId,
+            required String materialId,
+            required String placeId,
+            required String placeName,
+            required int expected,
+            required int counted,
+            Value<String?> countedBy = const Value.absent(),
+            required DateTime countedAt,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              StockCountLinesCompanion.insert(
+            countId: countId,
+            materialId: materialId,
+            placeId: placeId,
+            placeName: placeName,
+            expected: expected,
+            counted: counted,
+            countedBy: countedBy,
+            countedAt: countedAt,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$StockCountLinesTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $StockCountLinesTable,
+    StockCountLine,
+    $$StockCountLinesTableFilterComposer,
+    $$StockCountLinesTableOrderingComposer,
+    $$StockCountLinesTableAnnotationComposer,
+    $$StockCountLinesTableCreateCompanionBuilder,
+    $$StockCountLinesTableUpdateCompanionBuilder,
+    (
+      StockCountLine,
+      BaseReferences<_$AppDatabase, $StockCountLinesTable, StockCountLine>
+    ),
+    StockCountLine,
+    PrefetchHooks Function()>;
+typedef $$BreakageEntriesTableCreateCompanionBuilder = BreakageEntriesCompanion
+    Function({
+  required String id,
+  required String materialId,
+  required String materialName,
+  Value<String> packing,
+  required int quantity,
+  Value<String?> note,
+  Value<String?> recordedBy,
+  required DateTime brokenAt,
+  Value<int> rowid,
+});
+typedef $$BreakageEntriesTableUpdateCompanionBuilder = BreakageEntriesCompanion
+    Function({
+  Value<String> id,
+  Value<String> materialId,
+  Value<String> materialName,
+  Value<String> packing,
+  Value<int> quantity,
+  Value<String?> note,
+  Value<String?> recordedBy,
+  Value<DateTime> brokenAt,
+  Value<int> rowid,
+});
+
+class $$BreakageEntriesTableFilterComposer
+    extends Composer<_$AppDatabase, $BreakageEntriesTable> {
+  $$BreakageEntriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get materialId => $composableBuilder(
+      column: $table.materialId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get materialName => $composableBuilder(
+      column: $table.materialName, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get packing => $composableBuilder(
+      column: $table.packing, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get quantity => $composableBuilder(
+      column: $table.quantity, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get note => $composableBuilder(
+      column: $table.note, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get recordedBy => $composableBuilder(
+      column: $table.recordedBy, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get brokenAt => $composableBuilder(
+      column: $table.brokenAt, builder: (column) => ColumnFilters(column));
+}
+
+class $$BreakageEntriesTableOrderingComposer
+    extends Composer<_$AppDatabase, $BreakageEntriesTable> {
+  $$BreakageEntriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get materialId => $composableBuilder(
+      column: $table.materialId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get materialName => $composableBuilder(
+      column: $table.materialName,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get packing => $composableBuilder(
+      column: $table.packing, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get quantity => $composableBuilder(
+      column: $table.quantity, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get note => $composableBuilder(
+      column: $table.note, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get recordedBy => $composableBuilder(
+      column: $table.recordedBy, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get brokenAt => $composableBuilder(
+      column: $table.brokenAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$BreakageEntriesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $BreakageEntriesTable> {
+  $$BreakageEntriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get materialId => $composableBuilder(
+      column: $table.materialId, builder: (column) => column);
+
+  GeneratedColumn<String> get materialName => $composableBuilder(
+      column: $table.materialName, builder: (column) => column);
+
+  GeneratedColumn<String> get packing =>
+      $composableBuilder(column: $table.packing, builder: (column) => column);
+
+  GeneratedColumn<int> get quantity =>
+      $composableBuilder(column: $table.quantity, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<String> get recordedBy => $composableBuilder(
+      column: $table.recordedBy, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get brokenAt =>
+      $composableBuilder(column: $table.brokenAt, builder: (column) => column);
+}
+
+class $$BreakageEntriesTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $BreakageEntriesTable,
+    BreakageEntry,
+    $$BreakageEntriesTableFilterComposer,
+    $$BreakageEntriesTableOrderingComposer,
+    $$BreakageEntriesTableAnnotationComposer,
+    $$BreakageEntriesTableCreateCompanionBuilder,
+    $$BreakageEntriesTableUpdateCompanionBuilder,
+    (
+      BreakageEntry,
+      BaseReferences<_$AppDatabase, $BreakageEntriesTable, BreakageEntry>
+    ),
+    BreakageEntry,
+    PrefetchHooks Function()> {
+  $$BreakageEntriesTableTableManager(
+      _$AppDatabase db, $BreakageEntriesTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BreakageEntriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$BreakageEntriesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$BreakageEntriesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> materialId = const Value.absent(),
+            Value<String> materialName = const Value.absent(),
+            Value<String> packing = const Value.absent(),
+            Value<int> quantity = const Value.absent(),
+            Value<String?> note = const Value.absent(),
+            Value<String?> recordedBy = const Value.absent(),
+            Value<DateTime> brokenAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              BreakageEntriesCompanion(
+            id: id,
+            materialId: materialId,
+            materialName: materialName,
+            packing: packing,
+            quantity: quantity,
+            note: note,
+            recordedBy: recordedBy,
+            brokenAt: brokenAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String materialId,
+            required String materialName,
+            Value<String> packing = const Value.absent(),
+            required int quantity,
+            Value<String?> note = const Value.absent(),
+            Value<String?> recordedBy = const Value.absent(),
+            required DateTime brokenAt,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              BreakageEntriesCompanion.insert(
+            id: id,
+            materialId: materialId,
+            materialName: materialName,
+            packing: packing,
+            quantity: quantity,
+            note: note,
+            recordedBy: recordedBy,
+            brokenAt: brokenAt,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$BreakageEntriesTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $BreakageEntriesTable,
+    BreakageEntry,
+    $$BreakageEntriesTableFilterComposer,
+    $$BreakageEntriesTableOrderingComposer,
+    $$BreakageEntriesTableAnnotationComposer,
+    $$BreakageEntriesTableCreateCompanionBuilder,
+    $$BreakageEntriesTableUpdateCompanionBuilder,
+    (
+      BreakageEntry,
+      BaseReferences<_$AppDatabase, $BreakageEntriesTable, BreakageEntry>
+    ),
+    BreakageEntry,
+    PrefetchHooks Function()>;
+typedef $$MoneyPaymentsTableCreateCompanionBuilder = MoneyPaymentsCompanion
+    Function({
+  required String id,
+  required String kind,
+  Value<String?> supplierId,
+  Value<String> paidTo,
+  required double amount,
+  required String payMode,
+  Value<String?> note,
+  required DateTime paidOn,
+  Value<String?> recordedBy,
+  required DateTime createdAt,
+  Value<int> rowid,
+});
+typedef $$MoneyPaymentsTableUpdateCompanionBuilder = MoneyPaymentsCompanion
+    Function({
+  Value<String> id,
+  Value<String> kind,
+  Value<String?> supplierId,
+  Value<String> paidTo,
+  Value<double> amount,
+  Value<String> payMode,
+  Value<String?> note,
+  Value<DateTime> paidOn,
+  Value<String?> recordedBy,
+  Value<DateTime> createdAt,
+  Value<int> rowid,
+});
+
+class $$MoneyPaymentsTableFilterComposer
+    extends Composer<_$AppDatabase, $MoneyPaymentsTable> {
+  $$MoneyPaymentsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get kind => $composableBuilder(
+      column: $table.kind, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get supplierId => $composableBuilder(
+      column: $table.supplierId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get paidTo => $composableBuilder(
+      column: $table.paidTo, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get amount => $composableBuilder(
+      column: $table.amount, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get payMode => $composableBuilder(
+      column: $table.payMode, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get note => $composableBuilder(
+      column: $table.note, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get paidOn => $composableBuilder(
+      column: $table.paidOn, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get recordedBy => $composableBuilder(
+      column: $table.recordedBy, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnFilters(column));
+}
+
+class $$MoneyPaymentsTableOrderingComposer
+    extends Composer<_$AppDatabase, $MoneyPaymentsTable> {
+  $$MoneyPaymentsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+      column: $table.kind, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get supplierId => $composableBuilder(
+      column: $table.supplierId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get paidTo => $composableBuilder(
+      column: $table.paidTo, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get amount => $composableBuilder(
+      column: $table.amount, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get payMode => $composableBuilder(
+      column: $table.payMode, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get note => $composableBuilder(
+      column: $table.note, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get paidOn => $composableBuilder(
+      column: $table.paidOn, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get recordedBy => $composableBuilder(
+      column: $table.recordedBy, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$MoneyPaymentsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MoneyPaymentsTable> {
+  $$MoneyPaymentsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get supplierId => $composableBuilder(
+      column: $table.supplierId, builder: (column) => column);
+
+  GeneratedColumn<String> get paidTo =>
+      $composableBuilder(column: $table.paidTo, builder: (column) => column);
+
+  GeneratedColumn<double> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<String> get payMode =>
+      $composableBuilder(column: $table.payMode, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get paidOn =>
+      $composableBuilder(column: $table.paidOn, builder: (column) => column);
+
+  GeneratedColumn<String> get recordedBy => $composableBuilder(
+      column: $table.recordedBy, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$MoneyPaymentsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $MoneyPaymentsTable,
+    MoneyPayment,
+    $$MoneyPaymentsTableFilterComposer,
+    $$MoneyPaymentsTableOrderingComposer,
+    $$MoneyPaymentsTableAnnotationComposer,
+    $$MoneyPaymentsTableCreateCompanionBuilder,
+    $$MoneyPaymentsTableUpdateCompanionBuilder,
+    (
+      MoneyPayment,
+      BaseReferences<_$AppDatabase, $MoneyPaymentsTable, MoneyPayment>
+    ),
+    MoneyPayment,
+    PrefetchHooks Function()> {
+  $$MoneyPaymentsTableTableManager(_$AppDatabase db, $MoneyPaymentsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MoneyPaymentsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MoneyPaymentsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MoneyPaymentsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> kind = const Value.absent(),
+            Value<String?> supplierId = const Value.absent(),
+            Value<String> paidTo = const Value.absent(),
+            Value<double> amount = const Value.absent(),
+            Value<String> payMode = const Value.absent(),
+            Value<String?> note = const Value.absent(),
+            Value<DateTime> paidOn = const Value.absent(),
+            Value<String?> recordedBy = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              MoneyPaymentsCompanion(
+            id: id,
+            kind: kind,
+            supplierId: supplierId,
+            paidTo: paidTo,
+            amount: amount,
+            payMode: payMode,
+            note: note,
+            paidOn: paidOn,
+            recordedBy: recordedBy,
+            createdAt: createdAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String kind,
+            Value<String?> supplierId = const Value.absent(),
+            Value<String> paidTo = const Value.absent(),
+            required double amount,
+            required String payMode,
+            Value<String?> note = const Value.absent(),
+            required DateTime paidOn,
+            Value<String?> recordedBy = const Value.absent(),
+            required DateTime createdAt,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              MoneyPaymentsCompanion.insert(
+            id: id,
+            kind: kind,
+            supplierId: supplierId,
+            paidTo: paidTo,
+            amount: amount,
+            payMode: payMode,
+            note: note,
+            paidOn: paidOn,
+            recordedBy: recordedBy,
+            createdAt: createdAt,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$MoneyPaymentsTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $MoneyPaymentsTable,
+    MoneyPayment,
+    $$MoneyPaymentsTableFilterComposer,
+    $$MoneyPaymentsTableOrderingComposer,
+    $$MoneyPaymentsTableAnnotationComposer,
+    $$MoneyPaymentsTableCreateCompanionBuilder,
+    $$MoneyPaymentsTableUpdateCompanionBuilder,
+    (
+      MoneyPayment,
+      BaseReferences<_$AppDatabase, $MoneyPaymentsTable, MoneyPayment>
+    ),
+    MoneyPayment,
+    PrefetchHooks Function()>;
+typedef $$CashDaysTableCreateCompanionBuilder = CashDaysCompanion Function({
+  required String day,
+  Value<double?> openingCash,
+  Value<double?> countedCash,
+  Value<String?> openingNotes,
+  Value<String?> countedNotes,
+  Value<String?> note,
+  Value<String?> closedBy,
+  Value<DateTime?> closedAt,
+  Value<int> rowid,
+});
+typedef $$CashDaysTableUpdateCompanionBuilder = CashDaysCompanion Function({
+  Value<String> day,
+  Value<double?> openingCash,
+  Value<double?> countedCash,
+  Value<String?> openingNotes,
+  Value<String?> countedNotes,
+  Value<String?> note,
+  Value<String?> closedBy,
+  Value<DateTime?> closedAt,
+  Value<int> rowid,
+});
+
+class $$CashDaysTableFilterComposer
+    extends Composer<_$AppDatabase, $CashDaysTable> {
+  $$CashDaysTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get day => $composableBuilder(
+      column: $table.day, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get openingCash => $composableBuilder(
+      column: $table.openingCash, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get countedCash => $composableBuilder(
+      column: $table.countedCash, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get openingNotes => $composableBuilder(
+      column: $table.openingNotes, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get countedNotes => $composableBuilder(
+      column: $table.countedNotes, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get note => $composableBuilder(
+      column: $table.note, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get closedBy => $composableBuilder(
+      column: $table.closedBy, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get closedAt => $composableBuilder(
+      column: $table.closedAt, builder: (column) => ColumnFilters(column));
+}
+
+class $$CashDaysTableOrderingComposer
+    extends Composer<_$AppDatabase, $CashDaysTable> {
+  $$CashDaysTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get day => $composableBuilder(
+      column: $table.day, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get openingCash => $composableBuilder(
+      column: $table.openingCash, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get countedCash => $composableBuilder(
+      column: $table.countedCash, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get openingNotes => $composableBuilder(
+      column: $table.openingNotes,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get countedNotes => $composableBuilder(
+      column: $table.countedNotes,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get note => $composableBuilder(
+      column: $table.note, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get closedBy => $composableBuilder(
+      column: $table.closedBy, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get closedAt => $composableBuilder(
+      column: $table.closedAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$CashDaysTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CashDaysTable> {
+  $$CashDaysTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get day =>
+      $composableBuilder(column: $table.day, builder: (column) => column);
+
+  GeneratedColumn<double> get openingCash => $composableBuilder(
+      column: $table.openingCash, builder: (column) => column);
+
+  GeneratedColumn<double> get countedCash => $composableBuilder(
+      column: $table.countedCash, builder: (column) => column);
+
+  GeneratedColumn<String> get openingNotes => $composableBuilder(
+      column: $table.openingNotes, builder: (column) => column);
+
+  GeneratedColumn<String> get countedNotes => $composableBuilder(
+      column: $table.countedNotes, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<String> get closedBy =>
+      $composableBuilder(column: $table.closedBy, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get closedAt =>
+      $composableBuilder(column: $table.closedAt, builder: (column) => column);
+}
+
+class $$CashDaysTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $CashDaysTable,
+    CashDay,
+    $$CashDaysTableFilterComposer,
+    $$CashDaysTableOrderingComposer,
+    $$CashDaysTableAnnotationComposer,
+    $$CashDaysTableCreateCompanionBuilder,
+    $$CashDaysTableUpdateCompanionBuilder,
+    (CashDay, BaseReferences<_$AppDatabase, $CashDaysTable, CashDay>),
+    CashDay,
+    PrefetchHooks Function()> {
+  $$CashDaysTableTableManager(_$AppDatabase db, $CashDaysTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CashDaysTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CashDaysTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CashDaysTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> day = const Value.absent(),
+            Value<double?> openingCash = const Value.absent(),
+            Value<double?> countedCash = const Value.absent(),
+            Value<String?> openingNotes = const Value.absent(),
+            Value<String?> countedNotes = const Value.absent(),
+            Value<String?> note = const Value.absent(),
+            Value<String?> closedBy = const Value.absent(),
+            Value<DateTime?> closedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              CashDaysCompanion(
+            day: day,
+            openingCash: openingCash,
+            countedCash: countedCash,
+            openingNotes: openingNotes,
+            countedNotes: countedNotes,
+            note: note,
+            closedBy: closedBy,
+            closedAt: closedAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String day,
+            Value<double?> openingCash = const Value.absent(),
+            Value<double?> countedCash = const Value.absent(),
+            Value<String?> openingNotes = const Value.absent(),
+            Value<String?> countedNotes = const Value.absent(),
+            Value<String?> note = const Value.absent(),
+            Value<String?> closedBy = const Value.absent(),
+            Value<DateTime?> closedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              CashDaysCompanion.insert(
+            day: day,
+            openingCash: openingCash,
+            countedCash: countedCash,
+            openingNotes: openingNotes,
+            countedNotes: countedNotes,
+            note: note,
+            closedBy: closedBy,
+            closedAt: closedAt,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$CashDaysTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $CashDaysTable,
+    CashDay,
+    $$CashDaysTableFilterComposer,
+    $$CashDaysTableOrderingComposer,
+    $$CashDaysTableAnnotationComposer,
+    $$CashDaysTableCreateCompanionBuilder,
+    $$CashDaysTableUpdateCompanionBuilder,
+    (CashDay, BaseReferences<_$AppDatabase, $CashDaysTable, CashDay>),
+    CashDay,
+    PrefetchHooks Function()>;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -13989,4 +18126,18 @@ class $AppDatabaseManager {
       $$SalesReturnEntriesTableTableManager(_db, _db.salesReturnEntries);
   $$PurchaseReturnEntriesTableTableManager get purchaseReturnEntries =>
       $$PurchaseReturnEntriesTableTableManager(_db, _db.purchaseReturnEntries);
+  $$StockPlacesTableTableManager get stockPlaces =>
+      $$StockPlacesTableTableManager(_db, _db.stockPlaces);
+  $$PlaceStocksTableTableManager get placeStocks =>
+      $$PlaceStocksTableTableManager(_db, _db.placeStocks);
+  $$StockTransfersTableTableManager get stockTransfers =>
+      $$StockTransfersTableTableManager(_db, _db.stockTransfers);
+  $$StockCountLinesTableTableManager get stockCountLines =>
+      $$StockCountLinesTableTableManager(_db, _db.stockCountLines);
+  $$BreakageEntriesTableTableManager get breakageEntries =>
+      $$BreakageEntriesTableTableManager(_db, _db.breakageEntries);
+  $$MoneyPaymentsTableTableManager get moneyPayments =>
+      $$MoneyPaymentsTableTableManager(_db, _db.moneyPayments);
+  $$CashDaysTableTableManager get cashDays =>
+      $$CashDaysTableTableManager(_db, _db.cashDays);
 }

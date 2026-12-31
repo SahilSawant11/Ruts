@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../core/auth/app_user.dart';
 import '../core/auth/auth_controller.dart';
+import '../features/accounts/presentation/accounts_screen.dart';
+import '../features/inventory/presentation/screens/stock_places_screen.dart';
 import '../features/settings/presentation/screens/settings_screen.dart';
 import '../features/dashboard/presentation/screens/dashboard_screen.dart';
 import '../features/inventory/presentation/screens/inventory_screen.dart';
@@ -47,6 +49,8 @@ const kBranchRoutes = [
   '/packaging',
   '/license-holder',
   '/settings',
+  '/accounts',
+  '/stock-places',
 ];
 
 /// One router per signed-in user, so a cashier never inherits the
@@ -118,6 +122,12 @@ GoRouter buildAppRouter(UserRole role) => GoRouter(
         ]),
         StatefulShellBranch(routes: [
           GoRoute(path: '/settings', builder: (context, state) => const SettingsScreen()),
+        ]),
+        StatefulShellBranch(routes: [
+          GoRoute(path: '/accounts', builder: (context, state) => const AccountsScreen()),
+        ]),
+        StatefulShellBranch(routes: [
+          GoRoute(path: '/stock-places', builder: (context, state) => const StockPlacesScreen()),
         ]),
       ],
     ),

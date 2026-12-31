@@ -333,7 +333,7 @@ void main() {
       }
       // …and each counter line is the sum of its drinks.
       final kf = cr.categories
-          .firstWhere((k) => k.name == 'STRONG BEER')
+          .firstWhere((k) => k.name == 'FERMENTED BEER')
           .items
           .where((i) => i.manufacturerName.toLowerCase() == 'kingfisher strong');
       final kfIds = ['S1', 'S2', 'S3', 'S9'];

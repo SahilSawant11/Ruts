@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../features/accounts/data/accounts_providers.dart';
 import '../../../app/router.dart' show kBranchRoutes;
 import '../../../core/auth/auth_controller.dart';
 import '../../../core/theme/app_colors.dart';
@@ -32,7 +33,7 @@ const _branchMeta = [
   _BranchMeta('Manufacturer', 'Master · Manufacturer', 'Manufacturer'),
   _BranchMeta('Masters', 'F9 · All Masters', 'Masters'),
   _BranchMeta('Inventory', 'F5 · Inventory', 'Inventory'),
-  _BranchMeta('SCM Daily Sale', 'F6 · SCM Daily Sale', 'SCM Daily Sale Report'),
+  _BranchMeta('Reports', 'F6 · Reports', 'Reports'),
   _BranchMeta('Brandwise Report', 'F10 · Brandwise', 'Brandwise'),
   _BranchMeta('Sync Center', 'F12 · Sync Center', 'Sync'),
   _BranchMeta('Sales Return', 'F8 · Sales Return', 'Sales Return'),
@@ -40,6 +41,8 @@ const _branchMeta = [
   _BranchMeta('Packaging', 'Master · Packaging', 'Packaging'),
   _BranchMeta('License Holder', 'Master · License Holder', 'License Holder'),
   _BranchMeta('Settings', 'App · Settings', 'Settings'),
+  _BranchMeta('Cash & Expenses', 'Workspace · Cash & Expenses', 'Cash & Expenses'),
+  _BranchMeta('Stock Places', 'Inventory · Stock Places', 'Stock Places'),
 ];
 
 /// The persistent app chrome: fixed left sidebar, fixed top header,
@@ -68,6 +71,14 @@ class _AppShellState extends ConsumerState<AppShell> {
   @override
   void didUpdateWidget(AppShell oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // Screens stay alive in the background, so money and stock-place figures
+    // are read again on every visit: bills made elsewhere change them.
+    final index = widget.navigationShell.currentIndex;
+    if (index != oldWidget.navigationShell.currentIndex && const {9, 17, 18}.contains(index)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) refreshAccounts(ref);
+      });
+    }
     if (widget.navigationShell.currentIndex == 0 &&
         oldWidget.navigationShell.currentIndex != 0) {
       // didUpdateWidget runs mid-build: refreshing here made the dashboard

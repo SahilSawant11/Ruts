@@ -111,6 +111,7 @@ class MasterImportService {
       'name'
     ]);
     final dateIndex = _findIndex(headerMap, const ['issueddate', 'dateissued', 'date', 'issued', 'issue_date', 'issued_date']);
+    final expiryIndex = _findIndex(headerMap, const ['expirydate', 'expiry', 'expireson', 'validtill', 'validupto']);
     final validityIndex = _findIndex(headerMap, const ['validity', 'type']);
     // Older sheets put the validity ("Life Time") under Where Granted.
     final whereIndex = _findIndex(headerMap, const ['wheregranted', 'granted', 'where', 'where_granted']);
@@ -150,6 +151,7 @@ class MasterImportService {
           permitNo: isBuyer ? '' : permitNo,
           name: name,
           issuedDate: issuedDate,
+          expiryDate: _nullable(_valueAt(row, expiryIndex)),
           whereGranted: whereGranted,
           city: _nullable(_valueAt(row, cityIndex)) ?? (whereIsValidity ? null : whereGranted),
           validity: validityText.contains('onetime') ? LicenseHolderDto.oneTime : LicenseHolderDto.lifetime,
@@ -260,7 +262,7 @@ class MasterImportService {
       final cat = normalizeLiquorCategory(category, _valueAt(row, typeIndex));
       if (cat.category == 'Beer' && cat.type.isEmpty) {
         failed++;
-        errors.add('Row ${rowNumber + 2}: Beer needs a Type (Mild, Strong or Fermented).');
+        errors.add('Row ${rowNumber + 2}: Beer needs a Type (Mild or Fermented).');
         continue;
       }
 

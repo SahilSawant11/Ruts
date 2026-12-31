@@ -40,14 +40,18 @@ class BrandwiseExcelExporter {
   /// Extra size columns of the report being written (after the 7 standard).
   List<String> _extras = const [];
 
+  /// Breakage columns, between Sale and Closing, only when there is some.
+  bool _breakage = false;
+
   int get _sizeCols => 7 + _extras.length;
 
   /// Name + TP + 4 size groups + middle name column.
-  int get _totalColumns => 3 + 4 * _sizeCols;
+  int get _totalColumns => 3 + (_breakage ? 5 : 4) * _sizeCols;
 
   @visibleForTesting
   String buildWorkbook(BrandwiseReportDto report) {
     _extras = report.extraSizes;
+    _breakage = report.hasBreakage;
     final buf = StringBuffer()
       ..writeln('<?xml version="1.0"?>')
       ..writeln('<?mso-application progid="Excel.Sheet"?>')
@@ -68,7 +72,7 @@ class BrandwiseExcelExporter {
       buf.writeln('<Column ss:Width="52"/>');
     }
     buf.writeln('<Column ss:Width="200"/>');
-    for (var i = 0; i < _sizeCols * 2; i++) {
+    for (var i = 0; i < _sizeCols * (_breakage ? 3 : 2); i++) {
       buf.writeln('<Column ss:Width="52"/>');
     }
 
@@ -95,6 +99,9 @@ class BrandwiseExcelExporter {
     buf.writeln('<Cell ss:StyleID="header" ss:MergeAcross="$span"><Data ss:Type="String">PURCHASE</Data></Cell>');
     buf.writeln('<Cell ss:StyleID="header" ss:MergeDown="1"><Data ss:Type="String">BRAND NAME</Data></Cell>');
     buf.writeln('<Cell ss:StyleID="header" ss:MergeAcross="$span"><Data ss:Type="String">SALE</Data></Cell>');
+    if (_breakage) {
+      buf.writeln('<Cell ss:StyleID="header" ss:MergeAcross="$span"><Data ss:Type="String">BREAKAGE</Data></Cell>');
+    }
     buf.writeln('<Cell ss:StyleID="header" ss:MergeAcross="$span"><Data ss:Type="String">CLOSING BALANCE</Data></Cell>');
     buf.writeln('</Row>');
 
@@ -112,6 +119,7 @@ class BrandwiseExcelExporter {
     groupLabels(3);
     groupLabels(null);
     groupLabels(saleStart);
+    if (_breakage) groupLabels(null);
     groupLabels(null);
     buf.writeln('</Row>');
 
@@ -129,6 +137,7 @@ class BrandwiseExcelExporter {
     sizeRow(null);
     sizeRow(null);
     sizeRow(saleStart);
+    if (_breakage) sizeRow(null);
     sizeRow(null);
     buf.writeln('</Row>');
 
@@ -150,6 +159,7 @@ class BrandwiseExcelExporter {
         _writeSizeQty(buf, item.purchase);
         buf.writeln('<Cell ss:StyleID="text"><Data ss:Type="String">${item.isTpContinuation ? '' : _xml(item.brandName)}</Data></Cell>');
         _writeSizeQty(buf, item.sale);
+        if (_breakage) _writeSizeQty(buf, item.breakage);
         _writeSizeQty(buf, item.closingBalance);
         buf.writeln('</Row>');
       }
@@ -162,6 +172,7 @@ class BrandwiseExcelExporter {
       _writeSizeQtyBold(buf, category.subtotal.purchase);
       buf.writeln('<Cell ss:StyleID="total"><Data ss:Type="String">Total</Data></Cell>');
       _writeSizeQtyBold(buf, category.subtotal.sale);
+      if (_breakage) _writeSizeQtyBold(buf, category.subtotal.breakage);
       _writeSizeQtyBold(buf, category.subtotal.closingBalance);
       buf.writeln('</Row>');
     }

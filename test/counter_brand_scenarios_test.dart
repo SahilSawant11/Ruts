@@ -94,7 +94,7 @@ void main() {
     await shopDay();
     final r = await counter();
     expect(r.extraSizes, ['1000ml']);
-    final kf = linesFor(r, 'STRONG BEER', 'Kingfisher Strong');
+    final kf = linesFor(r, 'FERMENTED BEER', 'Kingfisher Strong');
     expect(kf.length, 2, reason: 'one line + one extra TP row');
     final first = kf[0], tpB = kf[1];
     final x = r.extraSizes;
@@ -136,7 +136,7 @@ void main() {
     final r = await counter();
     expect(b.extraSizes, r.extraSizes);
     final x = r.extraSizes;
-    final strong = b.categories.firstWhere((cat) => cat.name == 'STRONG BEER').items;
+    final strong = b.categories.firstWhere((cat) => cat.name == 'FERMENTED BEER').items;
     final names = strong.where((i) => !i.isTpContinuation).map((i) => i.brandName).toSet();
     expect(names, {'KF STRONG 650', 'KF STRONG 500 CAN', 'KF SUPER STRONG 330 CAN', 'KF STRONG TOWER', 'TUBORG STRONG'});
 
@@ -149,7 +149,7 @@ void main() {
       if (inKf) kfOnly.add(i);
     }
     expect(kfRows.length, greaterThanOrEqualTo(kfOnly.length));
-    final counterRows = linesFor(r, 'STRONG BEER', 'Kingfisher Strong');
+    final counterRows = linesFor(r, 'FERMENTED BEER', 'Kingfisher Strong');
     for (final (label, ofB, ofC) in [
       ('opening', (BrandwiseReportItemDto i) => i.openingBalance, (CounterBrandwiseReportItemDto i) => i.openingBalance),
       ('purchase', (BrandwiseReportItemDto i) => i.purchase, (CounterBrandwiseReportItemDto i) => i.purchase),
@@ -163,8 +163,8 @@ void main() {
       }
     }
     // Section subtotals agree too.
-    final bSub = b.categories.firstWhere((cat) => cat.name == 'STRONG BEER').subtotal;
-    final cSub = r.categories.firstWhere((cat) => cat.name == 'STRONG BEER').subtotal;
+    final bSub = b.categories.firstWhere((cat) => cat.name == 'FERMENTED BEER').subtotal;
+    final cSub = r.categories.firstWhere((cat) => cat.name == 'FERMENTED BEER').subtotal;
     expect(_cols(cSub.openingBalance, x), _cols(bSub.openingBalance, x));
     expect(_cols(cSub.purchase, x), _cols(bSub.purchase, x));
     expect(_cols(cSub.sale, x), _cols(bSub.sale, x));
@@ -174,7 +174,7 @@ void main() {
   test('4. another brand stays its own line', () async {
     await shopDay();
     final r = await counter();
-    final t = linesFor(r, 'STRONG BEER', 'TUBORG STRONG');
+    final t = linesFor(r, 'FERMENTED BEER', 'TUBORG STRONG');
     expect(t.length, 1);
     expect(_cols(t.single.purchase, r.extraSizes)[3], 5);
     expect(_cols(t.single.sale, r.extraSizes)[3], 2);
@@ -190,7 +190,7 @@ void main() {
     expect(_cols(mild.single.purchase, r.extraSizes)[3], 6);
     expect(_cols(mild.single.closingBalance, r.extraSizes)[3], 5);
     // …and does not leak into the Strong line.
-    final strong650Close = linesFor(r, 'STRONG BEER', 'Kingfisher Strong').first.closingBalance.beer650;
+    final strong650Close = linesFor(r, 'FERMENTED BEER', 'Kingfisher Strong').first.closingBalance.beer650;
     expect(strong650Close, 34);
   });
 
@@ -205,20 +205,20 @@ void main() {
   test('7. renaming one drink\'s counter brand moves it to its own line; totals stay', () async {
     await shopDay();
     final before = await counter();
-    final subBefore = before.categories.firstWhere((x) => x.name == 'STRONG BEER').subtotal;
+    final subBefore = before.categories.firstWhere((x) => x.name == 'FERMENTED BEER').subtotal;
 
     await c.read(mastersRepositoryProvider).updateMaterial(
         'K330', _mat('K330', 'KF SUPER STRONG 330 CAN', '330 ML (CAN)', 'Kingfisher Super Strong'));
     final r = await counter();
     final x = r.extraSizes;
-    final sup = linesFor(r, 'STRONG BEER', 'Kingfisher Super Strong');
+    final sup = linesFor(r, 'FERMENTED BEER', 'Kingfisher Super Strong');
     expect(sup.length, 1);
     expect(_cols(sup.single.purchase, x)[5], 4);
     expect(_cols(sup.single.closingBalance, x)[5], 3);
-    final kf = linesFor(r, 'STRONG BEER', 'Kingfisher Strong');
+    final kf = linesFor(r, 'FERMENTED BEER', 'Kingfisher Strong');
     expect(kf.fold<int>(0, (s, i) => s + i.purchase.beer330Can), 0, reason: '330 CAN left the Kingfisher Strong line');
 
-    final subAfter = r.categories.firstWhere((x) => x.name == 'STRONG BEER').subtotal;
+    final subAfter = r.categories.firstWhere((x) => x.name == 'FERMENTED BEER').subtotal;
     expect(_cols(subAfter.closingBalance, x), _cols(subBefore.closingBalance, before.extraSizes));
     expect(_cols(subAfter.purchase, x), _cols(subBefore.purchase, before.extraSizes));
   });
@@ -230,12 +230,12 @@ void main() {
     await buy({'K650P': 4}, 'TP-D');
     await buy({'K650P': 1, 'K650': 1}, 'TP-E');
     final r = await counter();
-    final kf = linesFor(r, 'STRONG BEER', 'Kingfisher Strong');
+    final kf = linesFor(r, 'FERMENTED BEER', 'Kingfisher Strong');
     expect(kf.map((i) => i.tpNo).toList(), ['TP-A', 'TP-B', 'TP-D', 'TP-E']);
     expect(kf.last.purchase.beer650, 2, reason: 'TP-E: one of each 650 drink');
     expect(kf.first.closingBalance.beer650, 34 + 4 + 2);
     final b = await brandwise();
-    final rows = b.categories.firstWhere((x) => x.name == 'STRONG BEER').items;
+    final rows = b.categories.firstWhere((x) => x.name == 'FERMENTED BEER').items;
     expect(rows.where((i) => i.brandName == 'KF STRONG 650 PREMIUM' && !i.isTpContinuation).length, 1,
         reason: 'Brandwise keeps the premium drink as its own row');
   });

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart' hide Column;
 
+import '../../../core/clock.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/local/app_database.dart';
 import '../../../core/local/db_paths.dart';
@@ -224,6 +225,7 @@ class LocalMastersRepository {
         permitNo: row.permitNo,
         name: row.name,
         issuedDate: row.issuedDate,
+        expiryDate: row.expiryDate,
         whereGranted: row.whereGranted,
         city: row.city,
         validity: row.validity,
@@ -236,8 +238,8 @@ class LocalMastersRepository {
       );
 
   /// Permits the sales screen rotates through, one per bill: License
-  /// Holders only (never Frequent Buyers), minus One Time permits that
-  /// already have a bill.
+  /// Holders only (never Frequent Buyers), minus expired permits and One
+  /// Time permits that already have a bill.
   Future<List<LicenseHolderDto>> getRotationLicenseHolders() async {
     final used = await _db.customSelect(
       "SELECT DISTINCT LOWER(permit_no) AS p FROM cached_sales_bills "
@@ -248,6 +250,7 @@ class LocalMastersRepository {
     return all
         .where((h) => !h.isFrequentBuyer && h.permitNo.trim().isNotEmpty)
         .where((h) => !(h.isOneTime && usedPermits.contains(h.permitNo.toLowerCase())))
+        .where((h) => !h.isExpiredOn(AppClock.now()))
         .toList();
   }
 
@@ -266,12 +269,16 @@ class LocalMastersRepository {
     if (request.name.trim().isEmpty) {
       throw ApiException(request.isFrequentBuyer ? 'Name is required.' : 'Permit Holder Name is required.');
     }
+    if (_clean(request.expiryDate) != null && parsePermitDate(request.expiryDate) == null) {
+      throw ApiException('Expiry date "${request.expiryDate}" isn\'t a date. Write it like 24-Mar-2030.');
+    }
   }
 
   CachedLicenseHoldersCompanion _holderCompanion(SaveLicenseHolderRequest r) => CachedLicenseHoldersCompanion(
         permitNo: Value(r.permitNo.trim()),
         name: Value(r.name.trim()),
         issuedDate: Value(_clean(r.issuedDate)),
+        expiryDate: Value(_clean(r.expiryDate)),
         whereGranted: Value(_clean(r.whereGranted)),
         city: Value(_clean(r.city)),
         validity: Value(_validity(r.validity)),

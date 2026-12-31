@@ -7,6 +7,7 @@ import '../../../core/config/app_config.dart';
 import '../../../core/local/app_database.dart';
 import '../../../core/local/db_paths.dart';
 import '../../../core/network/api_exception.dart';
+import '../../inventory/data/stock_places_repository.dart';
 import '../../masters/data/local_masters_repository.dart';
 import '../../masters/data/models/supplier_dto.dart';
 import '../../sales/data/models/material_dto.dart';
@@ -297,6 +298,8 @@ class LocalPurchaseRepository {
           ),
         );
 
+        await StockPlacesRepository(_db).settle({item.materialId}, fromStore: true);
+
         // On a full return the lines stay exactly as purchased.
         if (isFullReturn) continue;
 
@@ -556,6 +559,7 @@ class LocalPurchaseRepository {
               mode: InsertMode.insertOrReplace,
             );
       }
+      await StockPlacesRepository(_db).settle({for (final i in request.lineItems) i.materialId});
     });
   }
 

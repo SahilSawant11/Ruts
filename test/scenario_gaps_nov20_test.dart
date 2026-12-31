@@ -76,20 +76,20 @@ void main() {
       final suresh = await env.masters.createLicenseHolder(const SaveLicenseHolderRequest(permitNo: 'LT-2', name: 'SURESH JADHAV'));
       await env.masters.updateLicenseHolder(suresh.id, const SaveLicenseHolderRequest(permitNo: 'LT-2B', name: 'SURESH JADHAV'));
 
-      final s = await importHolders(['LT-2,NEW HOLDER NITIN,,Pune,Lifetime,,,,License Holder']);
+      final s = await importHolders(['LT-2,NEW HOLDER NITIN,,,Pune,Lifetime,,,,License Holder']);
       expect(s.imported, 1);
       expect(await permitByName(), {'SURESH JADHAV': 'LT-2B', 'NEW HOLDER NITIN': 'LT-2'});
     });
 
     test('re-importing updates holders in place, never duplicates', () async {
       await importHolders([
-        'LT-1,RAMESH PATIL,,Pune,Lifetime,,,,License Holder',
-        ',REGULAR RAJU,,,,,,,Frequent Buyer',
+        'LT-1,RAMESH PATIL,,,Pune,Lifetime,,,,License Holder',
+        ',REGULAR RAJU,,,,,,,,Frequent Buyer',
       ]);
       final before = {for (final h in await env.masters.getLicenseHolders()) h.name: h.id};
       await importHolders([
-        'lt-1,RAMESH PATIL,,Nashik,Lifetime,,98xxxxxx10,,License Holder',
-        ',regular raju,,,,,,VIP,Frequent Buyer',
+        'lt-1,RAMESH PATIL,,,Nashik,Lifetime,,98xxxxxx10,,License Holder',
+        ',regular raju,,,,,,,VIP,Frequent Buyer',
       ]);
       final after = await env.masters.getLicenseHolders();
       expect(after.length, 2);
@@ -103,8 +103,8 @@ void main() {
 
     test('the same permit twice in one sheet is one holder', () async {
       await importHolders([
-        'LT-9,FIRST NAME,,,Lifetime,,,,License Holder',
-        'LT-9,SECOND NAME,,,Lifetime,,,,License Holder',
+        'LT-9,FIRST NAME,,,,Lifetime,,,,License Holder',
+        'LT-9,SECOND NAME,,,,Lifetime,,,,License Holder',
       ]);
       final all = await env.masters.getLicenseHolders();
       expect(all.length, 1);
@@ -121,12 +121,12 @@ void main() {
           ],
         ];
 
-    test('a cashier can open only Sales, Sales Return, Inventory and Settings', () {
+    test('a cashier can open only the counter screens', () {
       final router = buildAppRouter(UserRole.cashier);
       final all = paths(router.configuration.routes).toSet();
       expect(all.length, greaterThanOrEqualTo(17), reason: 'every screen in the app: $all');
       final open = all.where((p) => Permissions.canOpen(UserRole.cashier, p)).toSet();
-      expect(open, {'/sales', '/sales-return', '/inventory', '/settings'});
+      expect(open, {'/sales', '/sales-return', '/inventory', '/settings', '/accounts', '/stock-places'});
       router.dispose();
     });
 

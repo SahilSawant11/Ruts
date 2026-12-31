@@ -15,6 +15,7 @@ import '../../data/masters_providers.dart';
 import '../../data/models/save_material_request.dart';
 import '../material_browser_controller.dart';
 import '../../../../core/format/money.dart';
+import '../../../../shared/widgets/hover/hover.dart';
 
 /// Single-record material inspector & editor form.
 /// In split-view mode, it docks as an Apple-style inspector pane with
@@ -98,7 +99,7 @@ class _MaterialFormCardState extends ConsumerState<MaterialFormCard> {
       return;
     }
     if (isBeerCategory(_category) && _liquorType.isEmpty) {
-      _showSnack('Pick the beer type (Mild, Strong or Fermented).', isError: true);
+      _showSnack('Pick the beer type (Mild or Fermented).', isError: true);
       return;
     }
 
@@ -347,7 +348,7 @@ class _MaterialFormCardState extends ConsumerState<MaterialFormCard> {
         ),
         const SizedBox(width: AppSpacing.xs),
         // Active / Inactive Pill Toggle
-        InkWell(
+        HoverTap(
           onTap: editable ? () => setState(() => _isActive = !_isActive) : null,
           borderRadius: BorderRadius.circular(AppRadius.md),
           child: AnimatedContainer(
@@ -495,7 +496,7 @@ class _MaterialFormCardState extends ConsumerState<MaterialFormCard> {
                           items: beerTypes,
                           itemLabel: (v) => v,
                           value: beerTypes.contains(_liquorType) ? _liquorType : null,
-                          hint: 'Mild / Strong / Fermented',
+                          hint: 'Mild / Fermented',
                           onChanged: (v) => setState(() => _liquorType = v ?? _liquorType),
                         )
                       : AppTextField(label: 'TYPE', hint: _liquorType.isEmpty ? '—' : _liquorType, enabled: false),

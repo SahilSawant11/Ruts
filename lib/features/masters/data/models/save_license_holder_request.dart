@@ -5,6 +5,7 @@ class SaveLicenseHolderRequest {
     required this.permitNo,
     required this.name,
     this.issuedDate,
+    this.expiryDate,
     this.whereGranted,
     this.city,
     this.validity = LicenseHolderDto.lifetime,
@@ -18,6 +19,7 @@ class SaveLicenseHolderRequest {
   final String permitNo;
   final String name;
   final String? issuedDate;
+  final String? expiryDate;
   final String? whereGranted;
   final String? city;
   final String validity;
@@ -32,6 +34,7 @@ class SaveLicenseHolderRequest {
         'permitNo': permitNo,
         'name': name,
         'issuedDate': issuedDate,
+        'expiryDate': expiryDate,
         'whereGranted': whereGranted,
         'city': city,
         'validity': validity,

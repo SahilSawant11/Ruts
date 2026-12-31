@@ -1,4 +1,4 @@
-// Client meeting 14 Nov 2026: STRONG BEER register section, TP No in the
+// Client meeting 14 Nov 2026: beer register sections (Strong is Fermented since 28 Dec 2026), TP No in the
 // brandwise reports, VAT/TCS as percent, and blank master import templates.
 import 'dart:typed_data';
 
@@ -20,17 +20,17 @@ import 'support/test_env.dart';
 import 'package:pos_app/features/reports/data/report_refresh.dart';
 
 void main() {
-  test('categories map to the four register sections', () {
+  test('categories map to the three register sections; Strong is Fermented', () {
     expect(brandwiseSection('Fermented Beer'), 'FERMENTED BEER');
-    expect(brandwiseSection('Strong Beer'), 'STRONG BEER');
-    expect(brandwiseSection('STRONG'), 'STRONG BEER');
+    expect(brandwiseSection('Strong Beer'), 'FERMENTED BEER');
+    expect(brandwiseSection('STRONG'), 'FERMENTED BEER');
     expect(brandwiseSection('Mild Beer'), 'MILD BEER');
     expect(brandwiseSection('Beer'), 'MILD BEER');
     expect(brandwiseSection('Whisky'), 'WINE');
     expect(brandwiseSection('Soft Drink'), isNull);
   });
 
-  test('brandwise reports show STRONG BEER section and purchase TP numbers', () async {
+  test('brandwise reports show Strong Beer under FERMENTED BEER, with purchase TP numbers', () async {
     final env = await TestEnv.create(fileBacked: false);
     addTearDown(env.dispose);
     Future<void> beer(String id, String name, String category) async {
@@ -59,10 +59,10 @@ void main() {
     addTearDown(container.dispose);
 
     final report = await container.read(brandwiseReportProvider.future);
-    expect(report.categories.map((c) => c.name), ['FERMENTED BEER', 'STRONG BEER', 'MILD BEER', 'WINE']);
+    expect(report.categories.map((c) => c.name), ['FERMENTED BEER', 'MILD BEER', 'WINE']);
     // Two TPs on the same day → one register row per TP. The first row
     // carries opening/sale/closing, the second only its own purchase.
-    final strongSection = report.categories.firstWhere((c) => c.name == 'STRONG BEER');
+    final strongSection = report.categories.firstWhere((c) => c.name == 'FERMENTED BEER');
     final strong = strongSection.items;
     expect(strong.map((r) => r.tpNo), ['TP-101', 'TP-102']);
     expect(strong.map((r) => r.brandName), ['KINGFISHER STRONG', 'KINGFISHER STRONG']);
@@ -78,7 +78,7 @@ void main() {
     expect(mild.isTpContinuation, isFalse);
 
     final counter = await container.read(counterBrandwiseReportProvider.future);
-    final counterStrong = counter.categories.firstWhere((c) => c.name == 'STRONG BEER');
+    final counterStrong = counter.categories.firstWhere((c) => c.name == 'FERMENTED BEER');
     expect(counterStrong.items.map((r) => r.tpNo), ['TP-101', 'TP-102']);
     expect(counterStrong.items.map((r) => r.purchase.beer650), [24, 12]);
     expect(counterStrong.subtotal.purchase.beer650, 36);
@@ -111,7 +111,7 @@ void main() {
 
     refreshStockReports(container.invalidate);
     final after = await container.read(brandwiseReportProvider.future);
-    final strong = after.categories.firstWhere((c) => c.name == 'STRONG BEER').items.single;
+    final strong = after.categories.firstWhere((c) => c.name == 'FERMENTED BEER').items.single;
     expect(strong.purchase.beer650, 12);
   });
 

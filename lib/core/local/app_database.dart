@@ -23,7 +23,7 @@ class CachedMaterials extends Table {
   /// barcodes. [id] is the unique key (the SCM code itself for the first
   /// material that uses it, `SCM/barcode` for the others).
   TextColumn get scmCode => text().withDefault(const Constant(''))();
-  /// Beer only: Mild / Strong / Fermented. Empty for everything else.
+  /// Beer only: Mild / Fermented. Empty for everything else.
   TextColumn get liquorType => text().withDefault(const Constant(''))();
   /// Counter brand — the bottle the counter sees ("Kingfisher Strong").
   /// Several materials share one. The brandwise register groups by it.
@@ -100,6 +100,8 @@ class CachedLicenseHolders extends Table {
   TextColumn get permitNo => text()();
   TextColumn get name => text()();
   TextColumn get issuedDate => text().nullable()();
+  /// When the permit runs out, as typed or picked (24-Mar-2030). Optional.
+  TextColumn get expiryDate => text().nullable()();
   TextColumn get whereGranted => text().nullable()();
   TextColumn get city => text().nullable()();
   /// 'One Time' or 'Lifetime'.
@@ -282,6 +284,114 @@ class PurchaseReturnEntries extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
+/// Where bottles physically stand: Counter, Fridge, Rack… Sales empty the
+/// lowest [rank] first; deliveries arrive in the highest. No rows = the shop
+/// doesn't use places.
+class StockPlaces extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  IntColumn get rank => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// Bottles of a material in a place. Per material the places always add up
+/// to its stock on hand (see StockPlacesRepository.settle).
+class PlaceStocks extends Table {
+  TextColumn get placeId => text()();
+  TextColumn get materialId => text()();
+  IntColumn get qty => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {placeId, materialId};
+}
+
+/// Bottles moved between places (rack → fridge). Never changes total stock.
+class StockTransfers extends Table {
+  TextColumn get id => text()();
+  TextColumn get materialId => text()();
+  TextColumn get fromPlace => text()();
+  TextColumn get toPlace => text()();
+  IntColumn get qty => integer()();
+  TextColumn get movedBy => text().nullable()();
+  DateTimeColumn get movedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// One counted material in one place, from a day-end count.
+class StockCountLines extends Table {
+  TextColumn get countId => text()();
+  TextColumn get materialId => text()();
+  TextColumn get placeId => text()();
+  TextColumn get placeName => text()();
+  IntColumn get expected => integer()();
+  IntColumn get counted => integer()();
+  TextColumn get countedBy => text().nullable()();
+  DateTimeColumn get countedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {countId, materialId, placeId};
+}
+
+/// Broken bottles. Leaves stock on [brokenAt]; the registers show it in its
+/// own Breakage columns, never as Sale.
+class BreakageEntries extends Table {
+  TextColumn get id => text()();
+  TextColumn get materialId => text()();
+  TextColumn get materialName => text()();
+  TextColumn get packing => text().withDefault(const Constant(''))();
+  IntColumn get quantity => integer()();
+  TextColumn get note => text().nullable()();
+  TextColumn get recordedBy => text().nullable()();
+  DateTimeColumn get brokenAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// Money paid out: supplier payments, wages, daily expenses, other.
+@DataClassName('MoneyPayment')
+class MoneyPayments extends Table {
+  TextColumn get id => text()();
+  /// 'Expense', 'Wages', 'Supplier' or 'Other'.
+  TextColumn get kind => text()();
+  TextColumn get supplierId => text().nullable()();
+  /// Who was paid (the supplier's name for supplier payments).
+  TextColumn get paidTo => text().withDefault(const Constant(''))();
+  RealColumn get amount => real()();
+  /// 'Cash', 'UPI' or 'Bank'. Only Cash leaves the drawer.
+  TextColumn get payMode => text()();
+  TextColumn get note => text().nullable()();
+  /// The business day (local midnight).
+  DateTimeColumn get paidOn => dateTime()();
+  TextColumn get recordedBy => text().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// The cash drawer for one day. [countedCash] is null until it is closed.
+class CashDays extends Table {
+  /// yyyy-MM-dd.
+  TextColumn get day => text()();
+  RealColumn get openingCash => real().nullable()();
+  RealColumn get countedCash => real().nullable()();
+  /// How many of each note or coin, as JSON ({"500": 10}), when they were
+  /// counted that way.
+  TextColumn get openingNotes => text().nullable()();
+  TextColumn get countedNotes => text().nullable()();
+  TextColumn get note => text().nullable()();
+  TextColumn get closedBy => text().nullable()();
+  DateTimeColumn get closedAt => dateTime().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {day};
+}
+
 /// Simple key/value store for app-level settings (device id, bill
 /// sequences, backup preferences, seed flags).
 class AppSettings extends Table {
@@ -329,6 +439,13 @@ class AppUsers extends Table {
   AppUsers,
   SalesReturnEntries,
   PurchaseReturnEntries,
+  StockPlaces,
+  PlaceStocks,
+  StockTransfers,
+  StockCountLines,
+  BreakageEntries,
+  MoneyPayments,
+  CashDays,
 ])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
@@ -343,7 +460,7 @@ class AppDatabase extends _$AppDatabase {
         ));
 
   /// Bump together with a new migration step.
-  static const currentSchemaVersion = 17;
+  static const currentSchemaVersion = 18;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -432,6 +549,22 @@ class AppDatabase extends _$AppDatabase {
           if (from < 17) {
             await _migrateToV17();
           }
+          if (from < 18) {
+            await m.createTable(stockPlaces);
+            await m.createTable(placeStocks);
+            await m.createTable(stockTransfers);
+            await m.createTable(stockCountLines);
+            await m.createTable(breakageEntries);
+            await m.createTable(moneyPayments);
+            await m.createTable(cashDays);
+            await _ensureColumn('cached_license_holders', 'expiry_date', 'TEXT');
+            // Client, 28 Dec 2026: beer is only Mild or Fermented; what was
+            // Strong is Fermented.
+            await customStatement(
+              "UPDATE cached_materials SET liquor_type = 'Fermented' WHERE LOWER(liquor_type) = 'strong'",
+            );
+            await _createIndexes();
+          }
           await _healMaterialsTable();
         },
         beforeOpen: (details) async {
@@ -498,6 +631,16 @@ class AppDatabase extends _$AppDatabase {
       'sales_return_entries': [
         'CREATE INDEX IF NOT EXISTS idx_sales_returns_bill ON sales_return_entries(sales_bill_id)',
         'CREATE INDEX IF NOT EXISTS idx_sales_returns_date ON sales_return_entries(returned_at)',
+      ],
+      'breakage_entries': [
+        'CREATE INDEX IF NOT EXISTS idx_breakage_date ON breakage_entries(broken_at)',
+      ],
+      'money_payments': [
+        'CREATE INDEX IF NOT EXISTS idx_payments_date ON money_payments(paid_on)',
+        'CREATE INDEX IF NOT EXISTS idx_payments_supplier ON money_payments(supplier_id)',
+      ],
+      'place_stocks': [
+        'CREATE INDEX IF NOT EXISTS idx_place_stocks_material ON place_stocks(material_id)',
       ],
       'cached_license_holders': [
         'CREATE INDEX IF NOT EXISTS idx_license_holders_permit ON cached_license_holders(permit_no)',
@@ -993,11 +1136,11 @@ class AppDatabase extends _$AppDatabase {
 
     // "Fermented Beer" / "Strong Beer" / "Mild Beer" categories become
     // category Beer + type.
-    for (final type in const ['Fermented', 'Strong', 'Mild']) {
+    for (final word in const ['fermented', 'strong', 'mild']) {
       await customStatement(
         "UPDATE cached_materials SET category = 'Beer', liquor_type = ? "
         "WHERE LOWER(category) LIKE '%beer%' AND LOWER(category) LIKE ?",
-        [type, '%${type.toLowerCase()}%'],
+        [word == 'mild' ? 'Mild' : 'Fermented', '%$word%'],
       );
     }
     await customStatement(
@@ -1644,7 +1787,7 @@ const _starterManufacturers = <_StarterManufacturer>[
 ];
 
 const _starterCategories = <_StarterCategory>[
-  _StarterCategory(name: 'Beer', description: 'Pick the type: Mild, Strong or Fermented'),
+  _StarterCategory(name: 'Beer', description: 'Pick the type: Mild or Fermented'),
   _StarterCategory(name: 'Wine', description: 'Red, white, rose, sparkling'),
   _StarterCategory(name: 'Whisky', description: 'Indian and imported whisky'),
   _StarterCategory(name: 'Rum', description: 'White and dark rum'),

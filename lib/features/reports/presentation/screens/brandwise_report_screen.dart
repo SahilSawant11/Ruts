@@ -6,14 +6,12 @@ import '../../../../shared/widgets/buttons/named_buttons.dart';
 import '../../data/brandwise_report_provider.dart';
 import '../../data/counter_brandwise_report_provider.dart';
 import '../widgets/brandwise_filters_card.dart';
-import '../widgets/brandwise_kpi_row.dart';
 import '../widgets/brandwise_report_table.dart';
-import '../widgets/counter_brandwise_kpi_row.dart';
 import '../widgets/counter_brandwise_report_table.dart';
 
 /// Brandwise Stock Report screen — single-day excise register showing
 /// Opening Balance → Purchase → Sale → Closing Balance per brand or
-/// aggregated per manufacturer, grouped by Fermented / Strong / Mild Beer / Wine.
+/// aggregated per manufacturer, grouped by Fermented / Mild Beer / Wine.
 class BrandwiseReportScreen extends ConsumerStatefulWidget {
   const BrandwiseReportScreen({super.key});
 
@@ -87,14 +85,7 @@ class _BrandwiseReportScreenState extends ConsumerState<BrandwiseReportScreen> {
               onPressed: _isExporting ? null : _exportExcel,
             ),
           ),
-          const SizedBox(height: AppSpacing.lg),
-
-          // ── KPIs ──
-          if (mode == BrandwiseViewMode.brandwise)
-            const BrandwiseKpiRow()
-          else
-            const CounterBrandwiseKpiRow(),
-          const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: AppSpacing.md),
 
           // ── Table ──
           if (mode == BrandwiseViewMode.brandwise)

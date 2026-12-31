@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
+import '../hover/hover.dart';
 
 /// A big display number with a small unit, the card system's hero element:
 /// `₹1,19,450`, `17 bills`, `14 %`.
@@ -143,8 +144,8 @@ class PillTabs<T> extends StatelessWidget {
           Material(
             color: v == selected ? activeFill : Colors.transparent,
             shape: StadiumBorder(side: BorderSide(color: v == selected ? activeFill : idleBorder)),
-            child: InkWell(
-              customBorder: const StadiumBorder(),
+            child: HoverTap(
+              borderRadius: BorderRadius.circular(999),
               onTap: () => onSelected(v),
               child: Padding(
                 padding: EdgeInsets.symmetric(horizontal: dense ? 12 : 16, vertical: dense ? 6 : 8),
@@ -177,9 +178,9 @@ class CircleIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = color ?? AppColors.textPrimaryFor(context);
-    final button = InkWell(
+    final button = HoverTap(
       onTap: onTap,
-      customBorder: const CircleBorder(),
+      circle: true,
       child: Container(
         width: size,
         height: size,

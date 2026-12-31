@@ -8,6 +8,8 @@ import '../../../../shared/widgets/buttons/named_buttons.dart';
 import '../../../../shared/widgets/layout/app_card.dart';
 import '../../data/brandwise_report_provider.dart';
 import '../../data/counter_brandwise_report_provider.dart';
+import '../../../../shared/widgets/hover/hover.dart';
+import 'brandwise_stats.dart';
 
 /// Single date picker + Generate button for the brandwise report.
 class BrandwiseFiltersCard extends ConsumerStatefulWidget {
@@ -80,13 +82,15 @@ class _BrandwiseFiltersCardState extends ConsumerState<BrandwiseFiltersCard> {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               SizedBox(
-                width: 240,
+                width: 190,
                 child: _dateField('REPORT DATE', _pendingDate ?? current),
               ),
               const SizedBox(width: AppSpacing.md),
               PrimaryButton(label: 'Generate', icon: AppIcons.search, onPressed: _generate),
               const SizedBox(width: AppSpacing.md),
               _showAllToggle(context),
+              const SizedBox(width: AppSpacing.md),
+              const Expanded(child: BrandwiseStats()),
             ],
           ),
         ],
@@ -100,7 +104,7 @@ class _BrandwiseFiltersCardState extends ConsumerState<BrandwiseFiltersCard> {
     final on = ref.watch(brandwiseShowAllProvider);
     return Tooltip(
       message: on ? 'Showing every active material, even with no stock' : 'Showing only materials in stock',
-      child: InkWell(
+      child: HoverTap(
         onTap: () => ref.read(brandwiseShowAllProvider.notifier).state = !on,
         borderRadius: BorderRadius.circular(AppRadius.md),
         child: Container(
@@ -175,7 +179,7 @@ class _BrandwiseFiltersCardState extends ConsumerState<BrandwiseFiltersCard> {
       color: isSelected ? AppColors.backgroundFor(context) : Colors.transparent,
       borderRadius: BorderRadius.circular(AppRadius.sm),
       elevation: isSelected ? 1 : 0,
-      child: InkWell(
+      child: HoverTap(
         onTap: () => ref.read(brandwiseViewModeProvider.notifier).state = mode,
         borderRadius: BorderRadius.circular(AppRadius.sm),
         child: Padding(
@@ -210,7 +214,7 @@ class _BrandwiseFiltersCardState extends ConsumerState<BrandwiseFiltersCard> {
       children: [
         Text(label, style: AppTypography.label),
         const SizedBox(height: 6),
-        InkWell(
+        HoverTap(
           onTap: _pickDate,
           borderRadius: BorderRadius.circular(AppRadius.md),
           child: Container(
