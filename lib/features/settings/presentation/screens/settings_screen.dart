@@ -620,7 +620,8 @@ class _ResetDialog extends ConsumerStatefulWidget {
 class _ResetDialogState extends ConsumerState<_ResetDialog> {
   final _word = TextEditingController();
   final _password = TextEditingController();
-  ResetScope _scope = ResetScope.entries;
+  /// Nothing is chosen for the owner: the two differ in whether materials go.
+  ResetScope? _scope;
   String? _error;
   File? _backup;
   bool _busy = false;
@@ -633,6 +634,8 @@ class _ResetDialogState extends ConsumerState<_ResetDialog> {
   }
 
   Future<void> _reset() async {
+    final scope = _scope;
+    if (scope == null) return setState(() => _error = 'Choose what to clear.');
     if (_word.text.trim().toUpperCase() != 'RESET') {
       return setState(() => _error = 'Type RESET to confirm.');
     }
@@ -642,7 +645,7 @@ class _ResetDialogState extends ConsumerState<_ResetDialog> {
     });
     try {
       final backup = await ResetService(ref.read(appDatabaseProvider), ref.read(backupServiceProvider))
-          .reset(_scope, userId: widget.user.id, password: _password.text);
+          .reset(scope, userId: widget.user.id, password: _password.text);
       if (mounted) setState(() => _backup = backup);
     } catch (e, st) {
       if (e is! ApiException) AppLogger.error('Reset', e, st);
@@ -696,10 +699,10 @@ class _ResetDialogState extends ConsumerState<_ResetDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              choice(ResetScope.entries, 'Clear bills and stock',
-                  'Removes sales, purchases, stock, cash and payments. Keeps products, suppliers and permit holders.'),
-              choice(ResetScope.everything, 'Clear everything',
-                  'Also removes products, suppliers, permit holders and other masters.'),
+              choice(ResetScope.entries, 'Clear bills and stock (keep materials)',
+                  'Removes sales, purchases, stock, cash and payments. Keeps materials, suppliers and permit holders.'),
+              choice(ResetScope.everything, 'Clear everything, including materials',
+                  'Also removes materials, suppliers, permit holders and other masters.'),
               const SizedBox(height: AppSpacing.sm),
               AppTextField(label: 'Type RESET', controller: _word, enabled: !_busy),
               const SizedBox(height: AppSpacing.sm),

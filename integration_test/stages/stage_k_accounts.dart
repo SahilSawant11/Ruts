@@ -236,6 +236,9 @@ Future<void> stageK(Driver d) async {
     await d.tapText('Backup & restore');
     await d.tapText('Reset Caskly…');
     await d.tapText('Back up and reset');
+    if (!d.showsContaining('Choose what to clear')) return 'Did not ask what to clear.';
+    await d.tapText('Clear everything, including materials');
+    await d.tapText('Back up and reset');
     if (!d.showsContaining('Type RESET to confirm')) return 'Did not ask for RESET.';
     await d.type('Type RESET', 'RESET');
     await d.type('Your password', 'wrong');

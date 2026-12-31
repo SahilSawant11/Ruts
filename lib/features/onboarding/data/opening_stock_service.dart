@@ -103,17 +103,45 @@ class OpeningStockService {
   // ── Reading a sheet ──────────────────────────────────────────────────
 
   static const _codeAliases = ['scmcode', 'localitemcode', 'itemcode', 'code', 'materialcode', 'id', 'barcode'];
-  static const _nameAliases = ['brandname', 'itemname', 'materialname', 'productname', 'name', 'brand', 'product'];
+  static const _nameAliases = ['brandname', 'itemname', 'materialname', 'productname', 'nameofbrand', 'nameofitem', 'particulars', 'description', 'name', 'brand', 'product', 'item'];
   static const _qtyAliases = [
-    'closingstock', 'closingqty', 'closingbalance', 'closing', 'balance', 'qtyonhand',
+    'closingstock', 'closingqty', 'closingbalance', 'closingbal', 'closing', 'clstock', 'clbal', 'clqty', 'balance', 'qtyonhand',
     'stock', 'qty', 'quantity', 'bottles',
   ];
   static const _categoryAliases = ['category', 'type'];
   static const _packingAliases = ['packing', 'size', 'pack', 'ml'];
   static const _rateAliases = ['mrp', 'salerate', 'rate'];
 
-  Future<List<ClosingStockRow>> readSheet(XFile file, {List<String>? problems}) async =>
-      parseRows(await _import.readRows(file), problems: problems);
+  /// Reads the first sheet of [file] that holds stock. Later sheets that do
+  /// too are named in [problems], so the owner knows which one was used.
+  Future<List<ClosingStockRow>> readSheet(XFile file, {List<String>? problems}) async {
+    List<ClosingStockRow>? found;
+    var usedName = '';
+    final others = <String>[];
+    FormatException? firstError;
+    for (final sheet in await _import.readSheets(file)) {
+      if (sheet.rows.every((r) => r.every((v) => v.trim().isEmpty))) continue;
+      final notes = <String>[];
+      try {
+        final rows = parseRows(sheet.rows, problems: notes);
+        if (rows.isEmpty) continue;
+        if (found == null) {
+          found = rows;
+          usedName = sheet.name;
+          problems?.addAll(notes);
+        } else {
+          others.add(sheet.name);
+        }
+      } on FormatException catch (e) {
+        firstError ??= e;
+      }
+    }
+    if (found == null) throw firstError ?? const FormatException('The file has no data rows.');
+    if (others.isNotEmpty) {
+      problems?.add('This file has stock on more than one sheet. Caskly used "$usedName", not ${others.map((n) => '"$n"').join(', ')}.');
+    }
+    return found;
+  }
 
   /// Parses rows (header first). Needs a quantity column and a code or
   /// name column; everything else is optional.
@@ -121,25 +149,30 @@ class OpeningStockService {
   /// and read first; otherwise the sheet is one row per product.
   static List<ClosingStockRow> parseRows(List<List<String>> rows, {List<String>? problems}) {
     if (rows.length < 2) throw const FormatException('The file has no data rows.');
-    final brandwise = BrandwiseStockParser.tryParse(rows, problems: problems);
+    final notes = <String>[];
+    final brandwise = BrandwiseStockParser.tryParse(rows, problems: notes);
     if (brandwise != null) {
       if (brandwise.isEmpty) {
-        throw const FormatException('This brandwise report has no brands with stock in it.');
+        throw FormatException(notes.isEmpty
+            ? 'This brandwise report has no brands with stock in it.'
+            : 'Caskly could not use any row of this brandwise report. ${notes.first}');
       }
+      problems?.addAll(notes);
       return brandwise;
     }
-    final header = <String, int>{};
-    for (var i = 0; i < rows.first.length; i++) {
-      final key = _norm(rows.first[i]);
-      if (key.isNotEmpty) header.putIfAbsent(key, () => i);
-    }
-    int? find(List<String> aliases) {
-      for (final a in aliases) {
-        final i = header[a];
-        if (i != null) return i;
+    // The heading row is the first with a quantity and a product column;
+    // shop names and dates may stand above it.
+    var headerRow = 0;
+    var header = _headings(rows.first);
+    for (var r = 0; r < rows.length && r < 30; r++) {
+      final h = _headings(rows[r]);
+      if (_qtyAliases.any(h.containsKey) && [..._codeAliases, ..._nameAliases].any(h.containsKey)) {
+        headerRow = r;
+        header = h;
+        break;
       }
-      return null;
     }
+    int? find(List<String> aliases) => aliases.map((a) => header[a]).nonNulls.firstOrNull;
 
     final qtyIdx = find(_qtyAliases);
     final codeIdx = find(_codeAliases);
@@ -155,7 +188,7 @@ class OpeningStockService {
     String at(List<String> row, int? i) => (i == null || i >= row.length) ? '' : row[i].trim();
 
     final out = <ClosingStockRow>[];
-    for (var r = 1; r < rows.length; r++) {
+    for (var r = headerRow + 1; r < rows.length; r++) {
       final row = rows[r];
       if (row.every((v) => v.trim().isEmpty)) continue;
       final code = at(row, codeIdx), name = at(row, nameIdx), rawQty = at(row, qtyIdx);
@@ -178,6 +211,15 @@ class OpeningStockService {
         saleRate: double.tryParse(at(row, rateIdx).replaceAll(',', '')) ?? 0,
         qty: qty,
       ));
+    }
+    return out;
+  }
+
+  static Map<String, int> _headings(List<String> row) {
+    final out = <String, int>{};
+    for (var i = 0; i < row.length; i++) {
+      final key = _norm(row[i]);
+      if (key.isNotEmpty) out.putIfAbsent(key, () => i);
     }
     return out;
   }

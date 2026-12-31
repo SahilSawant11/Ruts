@@ -1,7 +1,7 @@
 name: pos_app
 description: Liquor Store POS - Desktop (UI-first phase)
 publish_to: 'none'
-version: 1.3.0+4
+version: 1.3.1+5
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
@@ -21,6 +21,7 @@ dependencies:
   file_selector: ^1.1.0
   excel_community: ^2.1.7
   xml: ^7.0.1
+  archive: ^4.2.0
   path_provider: ^2.1.6
   phosphoricons_flutter: ^1.1.1
   flutter_svg: ^2.3.0

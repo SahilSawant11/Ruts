@@ -12,6 +12,7 @@ import 'models/save_material_request.dart';
 import 'models/save_supplier_request.dart';
 import 'models/supplier_dto.dart';
 import '../../sales/data/models/material_dto.dart';
+import '../../../shared/import/spreadsheet_reader.dart';
 import 'models/save_license_holder_request.dart';
 
 enum MasterImportTarget { materials, suppliers, licenseHolders }
@@ -489,6 +490,15 @@ class MasterImportService {
 
   /// Rows of the first non-empty sheet (or the CSV), as trimmed strings.
   /// Also used by onboarding to read a closing-stock sheet.
+  /// Every sheet of [file] as text. Unlike [readRows], formula cells give
+  /// their result, which a stock register's totals and closings often are.
+  Future<List<SheetRows>> readSheets(XFile file) async {
+    final bytes = await file.readAsBytes();
+    if (SpreadsheetReader.isXls(bytes)) return SpreadsheetReader.readXls(bytes);
+    if (SpreadsheetReader.isZip(bytes)) return SpreadsheetReader.readXlsx(bytes);
+    return [(name: file.name, rows: await readRows(file))];
+  }
+
   Future<List<List<String>>> readRows(XFile file) async {
     final extension = file.name.split('.').last.toLowerCase();
     final bytes = await file.readAsBytes();
@@ -500,11 +510,8 @@ class MasterImportService {
     if (head.startsWith('<?xml') || head.startsWith('<Workbook')) {
       return readSpreadsheetMl(utf8.decode(bytes, allowMalformed: true));
     }
-    // Old binary .xls (Excel 97–2003) can't be read directly.
-    if (bytes.length > 4 && bytes[0] == 0xD0 && bytes[1] == 0xCF && bytes[2] == 0x11 && bytes[3] == 0xE0) {
-      throw const FormatException(
-          'This is an old-style Excel file (.xls). Open it in Excel, choose File → Save As → '
-          'Excel Workbook (.xlsx), and import that copy.');
+    if (SpreadsheetReader.isXls(bytes)) {
+      return SpreadsheetReader.readXls(bytes).map((s) => s.rows).firstWhere((r) => r.isNotEmpty, orElse: () => const []);
     }
 
     final workbook = Excel.decodeBytes(bytes);
